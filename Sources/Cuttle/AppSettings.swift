@@ -18,6 +18,8 @@ final class AppSettings: ObservableObject {
     @Stored("rawPasteShortcut") var rawPasteShortcut = true
     /// Copying text with [NAME_1]-style tokens out of a target app puts the real values back.
     @Stored("unmaskOnCopy") var unmaskOnCopy = true
+    /// Asks GitHub once a day whether a newer release exists (UpdateChecker). Cuttle's only network request.
+    @Stored("checkForUpdates") var checkForUpdates = true
 
     // Lists: one entry per line (see `lines`).
     @Stored("targetApps") var targetAppsText = "# ChatGPT and Claude desktop apps\ncom.openai.chat\ncom.anthropic.claudefordesktop"

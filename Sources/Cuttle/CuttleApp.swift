@@ -42,9 +42,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         item.button?.action = #selector(toggle)
         item.button?.setAccessibilityLabel("Cuttle")
         updateIcon()
-        // Only `enabled` (in settings), `tapActive` and `secureInputBlocking` change the icon.
+        // Only `enabled` (in settings), `tapActive`, `secureInputBlocking` and an available update change the icon.
         settings.objectWillChange
-            .merge(with: model.$tapActive.map { _ in }, model.$secureInputBlocking.map { _ in })
+            .merge(with: model.$tapActive.map { _ in }, model.$secureInputBlocking.map { _ in },
+                   UpdateChecker.shared.$available.map { _ in })
             .receive(on: RunLoop.main)   // both fire before the value changes
             .sink { [weak self] in self?.updateIcon() }
             .store(in: &observers)
@@ -58,7 +59,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             } else if model.secureInputBlocking {
                 NSImage(systemSymbolName: "lock.shield", accessibilityDescription: "Secure Input is on; pastes aren't masked")
             } else {
-                CuttleIcon.image(active: AppSettings.shared.enabled)
+                CuttleIcon.image(active: AppSettings.shared.enabled, dot: UpdateChecker.shared.available != nil)
             }
     }
 
@@ -99,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppModel.shared.start()
+        UpdateChecker.shared.start()
         statusItem = StatusItemController()
 
         // Menu-bar-only apps have no Edit menu, so ⌘C/⌘V/⌘X/⌘A/⌘Z wouldn't reach text fields. Route them manually.

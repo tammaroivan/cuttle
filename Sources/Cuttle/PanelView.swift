@@ -34,6 +34,7 @@ struct PanelView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var model: AppModel
     @ObservedObject var ui: PanelState
+    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -49,6 +50,7 @@ struct PanelView: View {
                     EmptyView()
                 }
             }
+            if let update = updates.available { updateBanner(update) }
             // Header and footer stay put; the middle scrolls once it's taller than the screen allows.
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -74,7 +76,8 @@ struct PanelView: View {
 
     /// Screen height minus the header, footer, padding and (when shown) a warning banner.
     private var maxScrollHeight: CGFloat {
-        ui.screenHeight - (model.tapActive && !model.secureInputBlocking ? 160 : 220)
+        let warning = !model.tapActive || model.secureInputBlocking
+        return ui.screenHeight - 160 - (warning ? 60 : 0) - (updates.available != nil ? 55 : 0)
     }
 
     // MARK: Header
@@ -105,9 +108,28 @@ struct PanelView: View {
         }
     }
 
-    private func banner(icon: String, text: String, @ViewBuilder action: () -> some View) -> some View {
+    private func updateBanner(_ update: UpdateChecker.Release) -> some View {
+        banner(icon: "arrow.down.circle.fill", tint: .accentColor,
+               text: updates.installedWithHomebrew
+                   ? "Cuttle \(update.version) is available. Update with \(UpdateChecker.brewCommand)"
+                   : "Cuttle \(update.version) is available.") {
+            if updates.installedWithHomebrew {
+                Button("Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(UpdateChecker.brewCommand, forType: .string)
+                    model.note("Copied: \(UpdateChecker.brewCommand)")
+                }
+                .controlSize(.small)
+                .help("Copy the command, then paste it into Terminal")
+            } else {
+                Button("Download") { NSWorkspace.shared.open(update.page) }.controlSize(.small)
+            }
+        }
+    }
+
+    private func banner(icon: String, tint: Color = .orange, text: String, @ViewBuilder action: () -> some View) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: icon).foregroundStyle(.orange)
+            Image(systemName: icon).foregroundStyle(tint)
             Text(text)
                 .font(.system(size: 11.5))
                 .fixedSize(horizontal: false, vertical: true)
@@ -115,7 +137,7 @@ struct PanelView: View {
             action()
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.orange.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.12)))
     }
 
     // MARK: Active in
@@ -253,6 +275,9 @@ struct PanelView: View {
             SettingRow(title: "Unmask on copy", subtitle: "Copying a reply restores the real values", isOn: $settings.unmaskOnCopy)
             SettingRow(title: "Restore clipboard after paste", subtitle: "Your clipboard keeps the real text", isOn: $settings.restoreClipboard)
             SettingRow(title: "Mask when a tab can't be checked", subtitle: "If Cuttle can't read the browser tab's address", isOn: $settings.maskWhenURLUnknown)
+            SettingRow(title: "Check for updates", subtitle: "Asks GitHub once a day. Nothing else is sent", isOn: $settings.checkForUpdates)
+                // Switching it on checks straight away.
+                .onChange(of: settings.checkForUpdates) { on in updates.checkIfDue(force: on) }
             SettingRow(title: "Launch at login", subtitle: nil,
                        isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
         }

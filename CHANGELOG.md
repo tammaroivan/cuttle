@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.2] - 2026-12-18
+
+### Added
+- **Update check.** Once a day Cuttle asks GitHub for the latest release. When there's a newer one, the menu bar icon gets a dot and the panel shows it, with the `brew upgrade` command for Homebrew installs or a download link otherwise. It's the only network request Cuttle makes; turn it off under Options.
+
 ## [0.2.1] - 2026-12-18
 
 ### Changed

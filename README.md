@@ -15,7 +15,7 @@ A macOS menu bar app. Choose where pasting should be safe: ChatGPT and Claude ar
 
 The AI works with the placeholders. When you copy its reply, Cuttle puts the real details back, so the draft is ready to send.
 
-Everything runs on your Mac. Nothing is sent anywhere, and the list of which placeholder stands for which value is kept only in memory, until you quit.
+Everything runs on your Mac. What you copy and paste never leaves it, and the list of which placeholder stands for which value is kept only in memory, until you quit. The one network request is a daily check of GitHub for a new version, which sends nothing about you and can be turned off under **Options**.
 
 Useful whenever real people's details end up in a prompt: customer emails, CVs, support tickets, meeting notes, contracts. And it was built to handle what developers paste, too.
 
@@ -109,11 +109,13 @@ Each of these has a switch under **Options** in the panel.
 
 ## The panel
 
-Click the menu bar icon. You get an on/off switch, the apps and sites where masking is active (hover over a row to remove it, **+** adds the app or tab you were just using) and chips for what gets masked. Everything else is folded away: **Options** (understanding code and logs, the round-trip switches, clipboard and browser behaviour, launch at login) and **Custom terms**.
+Click the menu bar icon. You get an on/off switch, the apps and sites where masking is active (hover over a row to remove it, **+** adds the app or tab you were just using) and chips for what gets masked. Everything else is folded away: **Options** (understanding code and logs, the round-trip switches, clipboard and browser behaviour, update checks, launch at login) and **Custom terms**.
 
 - **Always mask** / **Never mask** lists for client names, your company name, internal hostnames.
 - **Keep email domains** turns `jane@gmail.com` into `[EMAIL_1]@gmail.com`.
 - **Forget placeholders** clears which value each placeholder stands for. Quitting does too.
+
+**Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot and the panel shows it: installs from Homebrew get a **Copy** button for `brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
 
 ### What gets masked
 

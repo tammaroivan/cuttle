@@ -3,18 +3,27 @@ import AppKit
 /// Draws the cuttlefish outline from CuttleGlyph. Used as the menu bar icon (template image)
 /// and in the panel header. The app icon itself is the finished Resources/AppIcon.icns.
 enum CuttleIcon {
-    private static let on = makeImage(active: true), off = makeImage(active: false)
+    private static let images: [Bool: [Bool: NSImage]] = [true: true, false: false].mapValues { active in
+        [true: makeImage(active: active, dot: true), false: makeImage(active: active, dot: false)]
+    }
 
-    /// Active: solid. Paused: dimmed.
-    static func image(active: Bool) -> NSImage { active ? on : off }
+    /// Active: solid. Paused: dimmed. `dot` adds a small badge in the top-right corner (update available).
+    static func image(active: Bool, dot: Bool = false) -> NSImage { images[active]![dot]! }
 
-    private static func makeImage(active: Bool) -> NSImage {
+    private static func makeImage(active: Bool, dot: Bool) -> NSImage {
         let img = NSImage(size: NSSize(width: 22, height: 18), flipped: true) { rect in
-            draw(in: rect, active: active)
+            if dot {
+                // Leave room for the badge: the glyph shrinks a little to the left.
+                draw(in: NSRect(x: rect.minX, y: rect.minY + 1, width: rect.width - 4, height: rect.height - 1), active: active)
+                NSGraphicsContext.current?.cgContext.setFillColor(NSColor.black.cgColor)
+                NSGraphicsContext.current?.cgContext.fillEllipse(in: CGRect(x: rect.maxX - 5.5, y: rect.minY + 0.5, width: 5, height: 5))
+            } else {
+                draw(in: rect, active: active)
+            }
             return true
         }
         img.isTemplate = true
-        img.accessibilityDescription = active ? "Cuttle, masking on" : "Cuttle, paused"
+        img.accessibilityDescription = (active ? "Cuttle, masking on" : "Cuttle, paused") + (dot ? ", update available" : "")
         return img
     }
 

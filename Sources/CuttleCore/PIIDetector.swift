@@ -157,6 +157,16 @@ public enum PIIDetector {
         .union(TimeZone.abbreviationDictionary.keys)
         .union(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT", "CA", "NY", "TX", "FL", "UK", "EU", "US", "USA"])
 
+    /// A file name ("Keystrokes.swift") or a word touching a path separator ("Benchmarks/", "/Users").
+    private static func isPathPart(_ r: NSRange, in ns: NSString) -> Bool {
+        let separators: Set<unichar> = ["/".utf16.first!, "\\".utf16.first!]
+        if r.location > 0, separators.contains(ns.character(at: r.location - 1)) { return true }
+        if r.location + r.length < ns.length, separators.contains(ns.character(at: r.location + r.length)) { return true }
+        return fileNameRE.firstMatch(in: ns as String, range: r) != nil
+    }
+
+    private static let fileNameRE = re(#"^\S+\.[a-z0-9]{1,6}$"#)
+
     private static let genericMailboxes: Set<String> = [
         "info", "support", "admin", "hello", "contact", "team", "sales", "noreply", "no", "reply", "help", "billing", "accounts", "office", "mail"
     ]
@@ -225,6 +235,8 @@ public enum PIIDetector {
             let opts: NLTagger.Options = [.omitWhitespace, .omitPunctuation, .omitOther, .joinNames]
             tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType, options: opts) { tag, range in
                 let r = NSRange(range, in: text)
+                // "Benchmarks/corpus", "Sources/Cuttle/Keystrokes.swift": folder and file names aren't people.
+                if tag != nil && isPathPart(r, in: ns) { return true }
                 switch tag {
                 case .some(.personalName) where wantNames:
                     // "AUD", "UTC", "NSW": NLTagger sometimes reads a code as a name.

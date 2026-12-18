@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3] - 2026-12-18
+
+### Fixed
+- Folder and file names in paths (`Benchmarks/corpus`, `Sources/App/Keystrokes.swift`) are no longer masked as people's names, so pasting `git status` or a file list comes through intact.
+
+### Changed
+- App category is now Productivity instead of Developer Tools.
+
 ## [0.2.2] - 2026-12-18
 
 ### Added

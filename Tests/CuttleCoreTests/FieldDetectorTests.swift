@@ -47,6 +47,18 @@ final class FieldDetectorTests: XCTestCase {
 
     // MARK: The headline case
 
+    func testFileAndFolderNamesAreNotNames() {
+        let out = masked("""
+        	new file:   Benchmarks/corpus/01-json-api.txt
+        	new file:   Sources/Cuttle/Keystrokes.swift
+        Sarah Mitchell edited Sources/App/Main.swift yesterday.
+        """)
+        XCTAssertTrue(out.contains("Benchmarks/corpus"), out)
+        XCTAssertTrue(out.contains("Keystrokes.swift"), out)
+        XCTAssertTrue(out.contains("Main.swift"), out)
+        XCTAssertFalse(out.contains("Sarah Mitchell"), out)
+    }
+
     func testLowercaseNameInJSONIsMaskedByKey() {
         let input = #"{"name": "daniel o'brien", "customer_email": "dobrien@example.com", "service": "checkout"}"#
         XCTAssertEqual(masked(input), #"{"name": "[NAME_1]", "customer_email": "[EMAIL_1]", "service": "checkout"}"#)

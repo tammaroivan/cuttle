@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.4] - 2026-12-18
+
+### Fixed
+- The update command copied from the panel now runs `brew update` first. Without it, brew could still think the installed version was the latest.
+
 ## [0.2.3] - 2026-12-18
 
 ### Fixed

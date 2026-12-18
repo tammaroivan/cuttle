@@ -115,7 +115,7 @@ Click the menu bar icon. You get an on/off switch, the apps and sites where mask
 - **Keep email domains** turns `jane@gmail.com` into `[EMAIL_1]@gmail.com`.
 - **Forget placeholders** clears which value each placeholder stands for. Quitting does too.
 
-**Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot and the panel shows it: installs from Homebrew get a **Copy** button for `brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
+**Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot and the panel shows it: installs from Homebrew get a **Copy** button for `brew update && brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
 
 ### What gets masked
 

@@ -20,7 +20,9 @@ final class UpdateChecker: ObservableObject {
     /// Installed with `brew install --cask`, so updates should go through brew to keep its records right.
     let installedWithHomebrew = ["/opt/homebrew/Caskroom/cuttle", "/usr/local/Caskroom/cuttle"]
         .contains { FileManager.default.fileExists(atPath: $0) }
-    static let brewCommand = "brew upgrade --cask cuttle"
+    /// `brew update` first: brew refreshes taps only about once a day on its own, so without it
+    /// `brew upgrade` can still think the installed version is the latest.
+    static let brewCommand = "brew update && brew upgrade --cask cuttle"
 
     private static let endpoint = URL(string: "https://api.github.com/repos/tammaroivan/cuttle/releases/latest")!
     private static let interval: TimeInterval = 24 * 60 * 60

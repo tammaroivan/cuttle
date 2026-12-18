@@ -111,7 +111,7 @@ struct PanelView: View {
     private func updateBanner(_ update: UpdateChecker.Release) -> some View {
         banner(icon: "arrow.down.circle.fill", tint: .accentColor,
                text: updates.installedWithHomebrew
-                   ? "Cuttle \(update.version) is available. Update with \(UpdateChecker.brewCommand)"
+                   ? "Cuttle \(update.version) is available. Copy the update command and paste it into Terminal."
                    : "Cuttle \(update.version) is available.") {
             if updates.installedWithHomebrew {
                 Button("Copy") {
@@ -120,7 +120,7 @@ struct PanelView: View {
                     model.note("Copied: \(UpdateChecker.brewCommand)")
                 }
                 .controlSize(.small)
-                .help("Copy the command, then paste it into Terminal")
+                .help(UpdateChecker.brewCommand)
             } else {
                 Button("Download") { NSWorkspace.shared.open(update.page) }.controlSize(.small)
             }

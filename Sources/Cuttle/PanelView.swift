@@ -40,7 +40,7 @@ struct PanelView: View {
             header
             if !model.tapActive {
                 banner(icon: "exclamationmark.triangle.fill",
-                       text: "Needs Accessibility access to catch ⌘V. After an update, remove Cuttle from the list and add it again.") {
+                       text: "Needs Accessibility access to catch ⌘V. If Cuttle is already switched on there, remove it from the list and add it again.") {
                     Button("Open") { model.openAccessibilitySettings() }.controlSize(.small)
                 }
             } else if model.secureInputBlocking {

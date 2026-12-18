@@ -16,7 +16,8 @@ private func cuttleTapCallback(
 ///
 /// Flow: swallow ⌘V → decide if the frontmost app/tab is a target → swap the clipboard
 /// for a masked copy → re-post ⌘V (tagged so we let it through) → restore the original clipboard.
-/// ⌥⌘V in a target pastes the clipboard as-is, once (if enabled in settings).
+/// ⌥⌘V in a target pastes the clipboard as-is, once; ⌥⌘M adds the selection to Always mask
+/// (each if enabled in settings).
 @MainActor
 final class PasteInterceptor {
     static let shared = PasteInterceptor()
@@ -98,7 +99,18 @@ final class PasteInterceptor {
         let flags = event.flags
         let settings = AppSettings.shared
         guard type == .keyDown, flags.contains(.maskCommand), !flags.contains(.maskControl),
-              settings.enabled, isV(event) else { return pass }
+              !settings.isPaused else { return pass }
+        // ⌥⌘M only where pastes are masked; elsewhere it keeps its usual meaning (Minimise All, say).
+        if flags.contains(.maskAlternate), !flags.contains(.maskShift), settings.alwaysMaskShortcut, isM(event),
+           let (_, bundleID) = MaskingContext.frontmostCandidate(),
+           FrontmostTracker.shared.place?.bundleID == bundleID, FrontmostTracker.shared.protection().masks {
+            if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+                DispatchQueue.main.async { AlwaysMaskSelection.run() }
+            }
+            swallowKeyUpFor = keyCode
+            return nil
+        }
+        guard isV(event) else { return pass }
         let mode: Mode = flags.contains(.maskAlternate) && settings.rawPasteShortcut ? .raw : .mask
 
         // Everything outside a possible target: untouched, zero latency.
@@ -132,6 +144,14 @@ final class PasteInterceptor {
         return e.getIntegerValueField(.keyboardEventKeycode) == kVK_ANSI_V
     }
 
+    /// ⌥⌘M: same idea as `isV`, but ⌥ always changes what's typed ("µ"), so go by the bare key.
+    private func isM(_ e: CGEvent) -> Bool {
+        if let bare = NSEvent(cgEvent: e)?.charactersIgnoringModifiers?.lowercased(), !bare.isEmpty, bare != "µ" {
+            return bare == "m"
+        }
+        return e.getIntegerValueField(.keyboardEventKeycode) == kVK_ANSI_M
+    }
+
     private func process(_ original: CGEvent, mode: Mode, bundleID: String, appName: String, pid: pid_t) {
         MaskingContext.evaluate(bundleID: bundleID, appName: appName) { context in
             self.paste(original, mode: mode, context: context, pid: pid)
@@ -147,7 +167,6 @@ final class PasteInterceptor {
                 var plain = original.flags
                 plain.remove(.maskAlternate)
                 Keystrokes.repost(original, flags: plain)
-                AppModel.shared.note("Pasted original into \(context.location)")
             } else {
                 Keystrokes.repost(original)
             }
@@ -168,24 +187,24 @@ final class PasteInterceptor {
         ClipboardWatcher.shared.swapIn(result.text, restoreAfter: AppSettings.shared.restoreClipboard ? 1.0 : nil)
         lastPaste = LastPaste(original: text, pid: pid, vEvent: original.copy() ?? original)
         Keystrokes.repost(original)
-        AppModel.shared.didMask(result, in: context.location)
+        Banner.shared.showMasked(result.items, in: context.location)
+        AppModel.shared.didUseVault()
     }
 
     /// Replaces the last masked paste with the original text: ⌘Z in the target app, then a raw ⌘V.
-    func undoLastPaste() {
-        guard let last = lastPaste else { return }
+    /// False if the app pasted into isn't in front any more.
+    @discardableResult
+    func undoLastPaste() -> Bool {
+        guard let last = lastPaste else { return false }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == last.pid else { return false }
         lastPaste = nil
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == last.pid else {
-            AppModel.shared.note("Undo skipped: switch back to the app you pasted into")
-            return
-        }
         // The original stays on the clipboard for the ⌘V below, then the user's clipboard comes back.
         ClipboardWatcher.shared.swapIn(last.original, restoreAfter: 0.72)
         Keystrokes.command("z", fallbackKeyCode: CGKeyCode(kVK_ANSI_Z))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             Keystrokes.repost(last.vEvent.copy() ?? last.vEvent, flags: .maskCommand)
-            AppModel.shared.note("Undo: pasted the original text")
         }
+        return true
     }
 }
 
@@ -199,7 +218,8 @@ enum MaskingContext {
         return (app, bundleID)
     }
 
-    /// Cheap check (no AppleScript): could this app be a target at all?
+    /// Cheap check (no AppleScript): could this app be a target at all? Browsers that can't report
+    /// their tab (Firefox…) aren't, unless added as an app: masking every paste there gets in the way.
     static func mightApply(bundleID: String) -> Bool {
         let settings = AppSettings.shared
         return settings.targetApps.contains(bundleID)

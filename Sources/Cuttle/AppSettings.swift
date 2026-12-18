@@ -6,16 +6,21 @@ import Foundation
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()
 
-    @Stored("enabled") var enabled = true
+    /// Masking is paused until this time (seconds since 1970); 0 when not paused.
+    @Stored("pausedUntil") var pausedUntilStamp: Double = 0
     @Stored("restoreClipboard") var restoreClipboard = true
     @Stored("maskWhenURLUnknown") var maskWhenURLUnknown = true
     @Stored("keepEmailDomain") var keepEmailDomain = false
     /// Mask values by their key/header/URL position (JSON, logfmt, .env, DSNs, Authorization…).
     @Stored("fieldMasking") var fieldMasking = true
-    /// Toast at the top centre of the screen after masking, with Undo.
-    @Stored("showToast") var showToast = true
     /// ⌥⌘V pastes the clipboard as-is, once.
     @Stored("rawPasteShortcut") var rawPasteShortcut = true
+    /// ⌥⌘M adds the selected text to Always mask.
+    @Stored("alwaysMaskShortcut") var alwaysMaskShortcut = true
+    /// When the placeholder ↔ value map is cleared (ForgetPolicy raw value).
+    @Stored("forgetPolicy") var forgetPolicyRaw = ForgetPolicy.endOfDay.rawValue
+    /// Masked pastes so far, for the ⌥⌘M hint in the banner (shown for the first few).
+    @Stored("pasteCount") var pasteCount = 0
     /// Copying text with [NAME_1]-style tokens out of a target app puts the real values back.
     @Stored("unmaskOnCopy") var unmaskOnCopy = true
     /// Asks GitHub once a day whether a newer release exists (UpdateChecker). Cuttle's only network request.
@@ -33,6 +38,12 @@ final class AppSettings: ObservableObject {
 
     private init() {
         let d = UserDefaults.standard
+        // 0.2.x had an on/off switch. Off carries over as paused until switched back on.
+        if d.object(forKey: "enabled") as? Bool == false, d.object(forKey: "pausedUntil") == nil {
+            d.set(Date.distantFuture.timeIntervalSince1970, forKey: "pausedUntil")
+        }
+        d.removeObject(forKey: "enabled")
+        d.removeObject(forKey: "showToast")
         let saved = d.stringArray(forKey: "enabledKinds").map { Set($0.compactMap(PIIKind.init(rawValue:))) }
         enabledKinds = saved ?? PIIKind.defaultEnabled
         // Kinds that didn't exist when the user last saved their choices start enabled.
@@ -41,6 +52,29 @@ final class AppSettings: ObservableObject {
         d.set(enabledKinds.map(\.rawValue), forKey: "enabledKinds")   // didSet doesn't run in init
         d.set(PIIKind.allCases.map(\.rawValue), forKey: "knownKinds")
     }
+
+    var pausedUntil: Date? {
+        get {
+            let date = Date(timeIntervalSince1970: pausedUntilStamp)
+            return pausedUntilStamp > 0 && date > Date() ? date : nil
+        }
+        set { pausedUntilStamp = newValue?.timeIntervalSince1970 ?? 0 }
+    }
+
+    var isPaused: Bool { pausedUntil != nil }
+
+    var forgetPolicy: ForgetPolicy {
+        get { ForgetPolicy(rawValue: forgetPolicyRaw) ?? .endOfDay }
+        set { forgetPolicyRaw = newValue.rawValue }
+    }
+
+    /// Kinds offered under What to mask, grouped as in Settings.
+    static let kindGroups: [(title: String, kinds: [PIIKind])] = [
+        ("Personal", [.name, .email, .phone, .address, .dob]),
+        ("Identifiers", [.user, .govID, .card]),
+        ("Technical", [.ip, .secret]),
+        ("Optional", [.org, .place]),
+    ]
 
     var maskOptions: MaskOptions {
         MaskOptions(detector: DetectorConfig(kinds: enabledKinds, customTerms: customTerms, ignoreTerms: ignoreTerms,
@@ -56,6 +90,12 @@ final class AppSettings: ObservableObject {
     func matchesURL(_ url: String) -> Bool {
         let u = url.lowercased()
         return urlPatterns.contains { u.contains($0) }
+    }
+
+    /// Takes every pattern that matches `url` off the list.
+    func removeSites(matching url: String) {
+        let u = url.lowercased()
+        for pattern in urlPatterns where u.contains(pattern) { removeLine(pattern, from: \.urlPatternsText) }
     }
 
     /// Adds a site from a bare host or a pasted URL ("https://Claude.ai/chat" -> "claude.ai"). Returns what was added.
@@ -87,6 +127,18 @@ final class AppSettings: ObservableObject {
         s.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+    }
+}
+
+enum ForgetPolicy: String, CaseIterable, Identifiable {
+    case afterHour, endOfDay, onQuit
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .afterHour: "After 1 hour"
+        case .endOfDay: "At end of day"
+        case .onQuit: "When Cuttle quits"
+        }
     }
 }
 

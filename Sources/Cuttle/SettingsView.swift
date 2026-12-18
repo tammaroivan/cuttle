@@ -1,0 +1,586 @@
+import AppKit
+import CuttleCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The Settings window: the standard Mac layout, with a tab per page in the toolbar.
+@MainActor
+final class SettingsWindow: NSObject {
+    static let shared = SettingsWindow()
+    private var window: NSWindow?
+    private var tabs: NSTabViewController?
+
+    func show(_ tab: SettingsTab = .general) {
+        let window = self.window ?? makeWindow()
+        self.window = window
+        tabs?.selectedTabViewItemIndex = SettingsTab.allCases.firstIndex(of: tab) ?? 0
+        if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+        if !window.isVisible { window.center() }
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func makeWindow() -> NSWindow {
+        let tabs = NSTabViewController()
+        tabs.tabStyle = .toolbar
+        tabs.transitionOptions = [.crossfade, .allowUserInteraction]
+        for tab in SettingsTab.allCases {
+            let host = NSHostingController(rootView: tab.view
+                .environmentObject(AppSettings.shared)
+                .environmentObject(AppModel.shared))
+            host.preferredContentSize = NSSize(width: SettingsTab.width, height: tab.height)
+            host.title = tab.title   // the window title follows the selected tab
+            let item = NSTabViewItem(viewController: host)
+            item.label = tab.title
+            item.image = NSImage(systemSymbolName: tab.symbol, accessibilityDescription: tab.title)
+            tabs.addTabViewItem(item)
+        }
+        self.tabs = tabs
+
+        let window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.toolbarStyle = .preference
+        window.isReleasedWhenClosed = false
+        return window
+    }
+}
+
+enum SettingsTab: CaseIterable {
+    case general, places, masking, terms, advanced
+
+    static let width: CGFloat = 500
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .places: "Apps & Sites"
+        case .masking: "Masking"
+        case .terms: "Terms"
+        case .advanced: "Advanced"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .places: "square.grid.2x2"
+        case .masking: "eye.slash"
+        case .terms: "text.badge.checkmark"
+        case .advanced: "gearshape.2"
+        }
+    }
+
+    /// Each tab's window height; the window animates between them.
+    var height: CGFloat {
+        switch self {
+        case .general: 420
+        case .places: 440
+        case .masking: 560
+        case .terms: 520
+        case .advanced: 520
+        }
+    }
+
+    @MainActor @ViewBuilder var view: some View {
+        Group {
+            switch self {
+            case .general: GeneralTab()
+            case .places: PlacesTab()
+            case .masking: MaskingTab()
+            case .terms: TermsTab()
+            case .advanced: AdvancedTab()
+            }
+        }
+        .formStyle(.grouped)
+        .modifier(TightTopMargin())
+    }
+}
+
+/// Grouped forms leave a wide band above the first section; under a toolbar it reads as a gap.
+private struct TightTopMargin: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *) {
+            content.contentMargins(.top, 4, for: .scrollContent)
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - General
+
+private struct GeneralTab: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var model: AppModel
+    @ObservedObject private var updates = UpdateChecker.shared
+
+    var body: some View {
+        Form {
+            Section {
+                HStack(spacing: 12) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Cuttle").font(.system(size: 14, weight: .semibold))
+                        HStack(spacing: 4) {
+                            Button("Version \(UpdateChecker.currentVersion)") { NSWorkspace.shared.open(UpdateChecker.releaseNotes) }
+                                .buttonStyle(.plain)
+                                .help("What's new in this version")
+                            if settings.checkForUpdates {
+                                Text("·")
+                                Text(updates.available.map { "\($0.version) available" } ?? "Up to date")
+                            }
+                        }
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if let update = updates.available { UpdateButton(update: update) }
+                }
+            }
+
+            if !model.tapActive {
+                Section {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Text("Cuttle needs Accessibility access to catch ⌘V.")
+                        Spacer()
+                        Button("Open") { model.openAccessibilitySettings() }
+                    }
+                }
+            }
+
+            Section {
+                Toggle(isOn: $settings.unmaskOnCopy) {
+                    Text("Unmask on copy")
+                    Text("Copying a reply restores the real values")
+                }
+                Toggle(isOn: $settings.restoreClipboard) {
+                    Text("Restore clipboard after paste")
+                    Text("Your clipboard keeps the real text")
+                }
+                Picker("Forget masked values", selection: Binding(get: { settings.forgetPolicy }, set: { settings.forgetPolicy = $0 })) {
+                    ForEach(ForgetPolicy.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.menu)
+            }
+
+            Section {
+                Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
+                Toggle(isOn: $settings.checkForUpdates) {
+                    Text("Check for updates")
+                    Text("Asks GitHub once a day. Nothing else is sent.")
+                }
+                // Switching it on checks straight away.
+                .onChange(of: settings.checkForUpdates) { on in updates.checkIfDue(force: on) }
+            }
+        }
+    }
+}
+
+// MARK: - Apps & Sites
+
+private struct PlacesTab: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var model: AppModel
+    @State private var addingSite = false
+    @State private var newSite = ""
+    @FocusState private var siteFieldFocused: Bool
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(installedApps, id: \.self) { id in
+                    let app = model.appInfo(id)
+                    PlaceRow(title: app.name, icon: {
+                        if let icon = app.icon { Image(nsImage: icon).resizable() }
+                    }, onRemove: { settings.removeLine(id, from: \.targetAppsText) })
+                }
+                ForEach(settings.urlPatterns, id: \.self) { site in
+                    PlaceRow(title: site, icon: { IconTile(symbol: "globe", color: .gray) },
+                             onRemove: { settings.removeLine(site, from: \.urlPatternsText) })
+                }
+                if !settings.urlPatterns.isEmpty {
+                    ForEach(unreadableBrowsers, id: \.self) { id in
+                        let app = model.appInfo(id)
+                        PlaceRow(title: app.name, warning: "Can't read tabs in this browser", icon: {
+                            if let icon = app.icon { Image(nsImage: icon).resizable() }
+                        }, onRemove: nil)
+                    }
+                }
+                if installedApps.isEmpty && settings.urlPatterns.isEmpty && !addingSite {
+                    Text("Nothing yet. Add an app or a website.").foregroundStyle(.secondary)
+                }
+                if addingSite {
+                    InlineAddRow(prompt: "chatgpt.com", text: $newSite, focused: $siteFieldFocused,
+                                 onAdd: addSite, onCancel: { addingSite = false; newSite = "" })
+                }
+            } header: {
+                HStack {
+                    Text("Masking is on in")
+                    Spacer()
+                    addMenu
+                }
+            } footer: {
+                if !settings.urlPatterns.isEmpty, !unreadableBrowsers.isEmpty {
+                    Footnote("Pastes in these browsers go through as-is. To mask every paste in one, add it as an app.")
+                } else {
+                    Footnote("The switch in the menu bar adds or removes the app or site in front.")
+                }
+            }
+        }
+    }
+
+    private var addMenu: some View {
+        Menu {
+            Menu("Add App") {
+                ForEach(runningApps, id: \.bundleIdentifier) { app in
+                    Button(app.localizedName ?? app.bundleIdentifier ?? "") {
+                        if let id = app.bundleIdentifier { model.addApp(bundleID: id) }
+                    }
+                }
+                if !runningApps.isEmpty { Divider() }
+                Button("Choose from Applications…", action: chooseApp)
+            }
+            Button("Add Website…") {
+                addingSite = true
+                DispatchQueue.main.async { siteFieldFocused = true }
+            }
+        } label: {
+            Label("Add", systemImage: "plus")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .font(.system(size: 12))
+    }
+
+    /// Apps in the list that aren't installed stay listed (they start working once installed) but aren't shown.
+    private var installedApps: [String] {
+        settings.targetApps.filter { model.appInfo($0).icon != nil }
+    }
+
+    private var unreadableBrowsers: [String] {
+        model.installedUnreadableBrowsers.filter { !settings.targetApps.contains($0) }
+    }
+
+    private var runningApps: [NSRunningApplication] {
+        let listed = Set(settings.targetApps)
+        var seen = Set<String>()
+        return NSWorkspace.shared.runningApplications
+            .filter { app in
+                guard app.activationPolicy == .regular, let id = app.bundleIdentifier,
+                      id != Bundle.main.bundleIdentifier, !listed.contains(id) else { return false }
+                return seen.insert(id).inserted
+            }
+            .sorted { ($0.localizedName ?? "").localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
+    }
+
+    private func addSite() {
+        guard settings.addSite(newSite) != nil else { return }
+        newSite = ""
+        addingSite = false
+        FrontmostTracker.shared.refresh()
+    }
+
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            if let id = Bundle(url: url)?.bundleIdentifier { model.addApp(bundleID: id) }
+        }
+    }
+}
+
+// MARK: - Masking
+
+private struct MaskingTab: View {
+    @EnvironmentObject var settings: AppSettings
+
+    var body: some View {
+        Form {
+            ForEach(AppSettings.kindGroups, id: \.title) { group in
+                Section {
+                    ForEach(group.kinds) { kind in
+                        Toggle(Self.label(kind), isOn: Binding(
+                            get: { settings.enabledKinds.contains(kind) },
+                            set: { on in
+                                if on { settings.enabledKinds.insert(kind) } else { settings.enabledKinds.remove(kind) }
+                            }
+                        ))
+                        .help(kind.displayName)
+                    }
+                } header: {
+                    Text(group.title)
+                } footer: {
+                    if group.title == "Optional" {
+                        Footnote("Organisations and places are off by default because they often catch library and product names.")
+                    }
+                }
+            }
+        }
+    }
+
+    static func label(_ kind: PIIKind) -> String {
+        switch kind {
+        case .name: "Names"
+        case .email: "Emails"
+        case .phone: "Phones"
+        case .address: "Addresses"
+        case .dob: "Birthdays"
+        case .user: "User IDs"
+        case .govID: "Government IDs"
+        case .card: "Payment cards"
+        case .ip: "IP addresses"
+        case .secret: "Secrets and API keys"
+        case .org: "Organisations"
+        case .place: "Places"
+        case .custom: "Custom terms"
+        }
+    }
+}
+
+// MARK: - Terms
+
+private struct TermsTab: View {
+    var body: some View {
+        Form {
+            TermsSection(title: "Never mask", prompt: "Your company name", keyPath: \.ignoreTermsText,
+                         footer: "Left alone when a detected value matches exactly, ignoring case. Good for your company and product names. The paste banner's Never mask adds here too.")
+            TermsSection(title: "Always mask", prompt: "Client name", keyPath: \.customTermsText,
+                         footer: "Replaced wherever they appear as whole words, ignoring case, even when Cuttle wouldn't spot them. Good for client names. ⌥⌘M on selected text adds here too.")
+        }
+    }
+}
+
+private struct TermsSection: View {
+    let title: String
+    let prompt: String
+    let keyPath: ReferenceWritableKeyPath<AppSettings, String>
+    let footer: String
+    @EnvironmentObject var settings: AppSettings
+    @State private var adding = false
+    @State private var newTerm = ""
+    @FocusState private var fieldFocused: Bool
+
+    private var terms: [String] { AppSettings.lines(settings[keyPath: keyPath]) }
+
+    var body: some View {
+        Section {
+            ForEach(terms, id: \.self) { term in
+                HStack(spacing: 9) {
+                    Text(term).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    RemoveButton(label: term) { settings.removeLine(term, from: keyPath) }
+                }
+            }
+            if adding {
+                InlineAddRow(prompt: prompt, text: $newTerm, focused: $fieldFocused, onAdd: add,
+                             onCancel: { adding = false; newTerm = "" })
+            } else if terms.isEmpty {
+                Text("No terms yet").foregroundStyle(.secondary)
+            }
+        } header: {
+            HStack {
+                Text(title)
+                if !terms.isEmpty {
+                    Text("\(terms.count)").foregroundStyle(.secondary).monospacedDigit()
+                }
+                Spacer()
+                Button {
+                    adding = true
+                    DispatchQueue.main.async { fieldFocused = true }
+                } label: {
+                    Label("Add", systemImage: "plus")
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 12))
+                .opacity(adding ? 0.35 : 1)
+                .disabled(adding)
+            }
+        } footer: {
+            Footnote(footer)
+        }
+    }
+
+    /// Adds the term and keeps the field open for the next one.
+    private func add() {
+        let value = newTerm.trimmingCharacters(in: .whitespaces)
+        guard !value.isEmpty else { return }
+        settings.addLine(value, to: keyPath)
+        newTerm = ""
+        fieldFocused = true
+    }
+}
+
+// MARK: - Advanced
+
+private struct AdvancedTab: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var model: AppModel
+    @State private var accessReport = ""
+
+    var body: some View {
+        Form {
+            Section("Detection") {
+                Toggle(isOn: $settings.fieldMasking) {
+                    Text("Understand code and logs")
+                    Text("Masks values by their label, like \"email\": or PASSWORD=")
+                }
+                Toggle(isOn: $settings.keepEmailDomain) {
+                    Text("Keep email domains")
+                    Text(settings.keepEmailDomain ? "[EMAIL_1]@gmail.com" : "[EMAIL_1]").font(.system(.caption, design: .monospaced))
+                }
+            }
+
+            Section {
+                Picker("When a tab can't be read", selection: $settings.maskWhenURLUnknown) {
+                    Text("Mask anyway").tag(true)
+                    Text("Paste normally").tag(false)
+                }
+                .pickerStyle(.menu)
+                HStack {
+                    Text("Browser access")
+                    Spacer()
+                    Button("Check") { model.requestBrowserAccess { accessReport = $0 } }
+                }
+                if !accessReport.isEmpty {
+                    Text(accessReport).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Browsers")
+            } footer: {
+                Footnote("Cuttle reads the address of the active tab to know which site you're on. macOS asks once per browser (Privacy & Security → Automation).")
+            }
+
+            Section("Shortcuts") {
+                Toggle(isOn: $settings.rawPasteShortcut) {
+                    HStack { Text("Paste original"); Spacer(); KeyCaps("⌥⌘V") }
+                    Text("Skips masking for one paste")
+                }
+                Toggle(isOn: $settings.alwaysMaskShortcut) {
+                    HStack { Text("Always mask selection"); Spacer(); KeyCaps("⌥⌘M") }
+                    Text("Adds the selected text to Always mask")
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Components
+
+/// A text field row with Cancel and Add, for adding to a list in place.
+private struct InlineAddRow: View {
+    let prompt: String
+    @Binding var text: String
+    var focused: FocusState<Bool>.Binding
+    let onAdd: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        let empty = text.trimmingCharacters(in: .whitespaces).isEmpty
+        HStack(spacing: 9) {
+            TextField(prompt, text: $text, prompt: Text(prompt))
+                .textFieldStyle(.plain)
+                .labelsHidden()
+                .focused(focused)
+                .onSubmit(onAdd)
+                .onExitCommand(perform: onCancel)
+            Button("Cancel", action: onCancel).buttonStyle(.plain).foregroundStyle(.secondary)
+            Button("Add", action: onAdd)
+                .buttonStyle(.plain)
+                .fontWeight(.medium)
+                .foregroundStyle(empty ? Color.secondary : Color.accentColor)
+                .disabled(empty)
+        }
+    }
+}
+
+/// Section footer text, left-aligned and lined up with the section titles.
+private struct Footnote: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+    }
+}
+
+private struct KeyCaps: View {
+    let keys: String
+    init(_ keys: String) { self.keys = keys }
+
+    var body: some View {
+        Text(keys)
+            .font(.system(size: 11, design: .monospaced))
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.primary.opacity(0.08)))
+    }
+}
+
+/// A list row with an icon, a name and a remove button. `onRemove: nil` shows no button.
+private struct PlaceRow<Icon: View>: View {
+    let title: String
+    var warning: String?
+    let icon: Icon
+    let onRemove: (() -> Void)?
+
+    init(title: String, warning: String? = nil, @ViewBuilder icon: () -> Icon, onRemove: (() -> Void)?) {
+        self.title = title
+        self.warning = warning
+        self.icon = icon()
+        self.onRemove = onRemove
+    }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            icon.frame(width: 22, height: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).lineLimit(1).truncationMode(.middle)
+                if let warning {
+                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                }
+            }
+            Spacer()
+            if let onRemove { RemoveButton(label: title, action: onRemove) }
+        }
+    }
+}
+
+private struct RemoveButton: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "minus.circle").foregroundStyle(.secondary)
+        }
+        .buttonStyle(.borderless)
+        .help("Remove")
+        .accessibilityLabel("Remove \(label)")
+    }
+}
+
+private struct IconTile: View {
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 22, height: 22)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color))
+    }
+}

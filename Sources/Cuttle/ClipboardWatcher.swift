@@ -126,36 +126,22 @@ final class ClipboardWatcher {
 
         let settings = AppSettings.shared
         let model = AppModel.shared
-        guard settings.enabled, settings.unmaskOnCopy, model.vault.count > 0,
+        guard !settings.isPaused, settings.unmaskOnCopy, model.vault.count > 0,
               let (app, bundleID) = MaskingContext.frontmostCandidate(),
               let text = pb.string(forType: .string), model.vault.containsKnownToken(text)
         else { return }
         MaskingContext.evaluate(bundleID: bundleID, appName: app.localizedName ?? bundleID) { [weak self] context in
             // The URL lookup runs in the background, so check the clipboard hasn't changed meanwhile.
             guard context.active, pb.changeCount == count else { return }
-            self?.unmaskClipboard(copiedFrom: context.location)
+            self?.unmaskClipboard()
         }
     }
 
-    private func unmaskClipboard(copiedFrom location: String) {
-        let pb = NSPasteboard.general
-        let settings = AppSettings.shared
-        let model = AppModel.shared
-        let before = PasteboardSnapshot(pb)
-        let (after, replaced) = Self.unmask(before, vault: model.vault)
+    /// Silent: the copy just comes out with the real values in it.
+    private func unmaskClipboard() {
+        let (after, replaced) = Self.unmask(PasteboardSnapshot(NSPasteboard.general), vault: AppModel.shared.vault)
         guard replaced > 0 else { return }
-        let restoredCount = write(after)
-
-        let values = plural(replaced, "value")
-        model.note("Unmasked \(values) copied from \(location)")
-        if settings.showToast {
-            Toast.shared.show(title: "Unmasked \(values)", detail: "Copied from \(location) with real values",
-                              actionTitle: "Undo", action: { [weak self] in
-                guard let self, pb.changeCount == restoredCount else { return }
-                write(before)
-                model.note("Clipboard keeps the placeholders")
-            })
-        }
+        write(after)
     }
 
     /// Rewrites every text flavour on the clipboard. HTML gets escaped values; RTF, which can't be

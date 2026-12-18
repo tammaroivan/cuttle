@@ -19,11 +19,12 @@ final class AppModel: ObservableObject {
     @Published var tapActive = false
     /// Another app has Secure Input on while a target is in front, so the tap can't see ⌘V.
     @Published var secureInputBlocking = false
-    /// Status line under the title. Every vault change also sets this, so the panel refreshes `vaultCount` too.
-    @Published var lastResult = "Nothing masked yet"
-    var vaultCount: Int { vault.count }
+    /// The last app in front that isn't Cuttle: what the popover is about.
     @Published var lastExternalApp: NSRunningApplication?
 
+    /// When the vault got its first value since it was last cleared, and when it was last used.
+    private var vaultStarted: Date?
+    private var vaultLastUsed: Date?
     private var healthTimer: Timer?
     private var healthTicks = 0
 
@@ -33,11 +34,15 @@ final class AppModel: ObservableObject {
         ) { [weak self] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                   app.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
-            MainActor.assumeIsolated { self?.lastExternalApp = app }   // queue: .main
+            MainActor.assumeIsolated {   // queue: .main
+                self?.lastExternalApp = app
+                FrontmostTracker.shared.refresh()
+            }
         }
         if let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier != Bundle.main.bundleIdentifier {
             lastExternalApp = front
         }
+        FrontmostTracker.shared.refresh()
 
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
@@ -69,19 +74,60 @@ final class AppModel: ObservableObject {
 
         let blocked = IsSecureEventInputEnabled() && MaskingContext.frontmostCandidate() != nil
         if secureInputBlocking != blocked { secureInputBlocking = blocked }
+
+        // A pause that has run out ends quietly; clearing it refreshes the icon.
+        if settings.pausedUntilStamp > 0, !settings.isPaused { settings.pausedUntil = nil }
+        if healthTicks % 30 == 0 { forgetIfDue() }
     }
 
-    func didMask(_ result: MaskResult, in location: String) {
-        note("Last: \(result.summary) → \(location)")
-        guard settings.showToast else { return }
-        let shortcut = settings.rawPasteShortcut ? "  ·  ⌥⌘V pastes original" : ""
-        Toast.shared.show(title: "Masked \(result.summary)", detail: "in \(location)\(shortcut)", actionTitle: "Undo") {
-            PasteInterceptor.shared.undoLastPaste()
+    // MARK: Pause
+
+    enum PauseLength: CaseIterable {
+        case fifteenMinutes, hour, untilTomorrow
+        var title: String {
+            switch self {
+            case .fifteenMinutes: "For 15 minutes"
+            case .hour: "For 1 hour"
+            case .untilTomorrow: "Until tomorrow"
+            }
         }
     }
 
-    func note(_ message: String) {
-        lastResult = message
+    func pause(_ length: PauseLength) {
+        let now = Date()
+        settings.pausedUntil = switch length {
+        case .fifteenMinutes: now.addingTimeInterval(15 * 60)
+        case .hour: now.addingTimeInterval(60 * 60)
+        case .untilTomorrow: Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))
+        }
+    }
+
+    func resume() {
+        settings.pausedUntil = nil
+    }
+
+    // MARK: Vault
+
+    /// Called after each masked paste, for the forget policy.
+    func didUseVault() {
+        let now = Date()
+        if vaultStarted == nil { vaultStarted = now }
+        vaultLastUsed = now
+    }
+
+    /// Clears the placeholder map when the forget policy says so. Quitting always does.
+    private func forgetIfDue() {
+        guard vault.count > 0, let started = vaultStarted, let used = vaultLastUsed else { return }
+        let now = Date()
+        let due = switch settings.forgetPolicy {
+        case .afterHour: now.timeIntervalSince(used) >= 60 * 60
+        case .endOfDay: !Calendar.current.isDate(started, inSameDayAs: now)
+        case .onQuit: false
+        }
+        guard due else { return }
+        vault.reset()
+        vaultStarted = nil
+        vaultLastUsed = nil
     }
 
     // MARK: Menu actions
@@ -89,13 +135,11 @@ final class AppModel: ObservableObject {
     func unmaskClipboard() {
         guard let text = NSPasteboard.general.string(forType: .string) else { return }
         let (unmasked, n) = vault.unmask(text)
+        guard n > 0 else {
+            return Banner.shared.showMessage("No placeholders on the clipboard", symbol: "clipboard")
+        }
         ClipboardWatcher.shared.write(unmasked)
-        note(n == 0 ? "No placeholders on the clipboard" : "Clipboard: unmasked \(plural(n, "value"))")
-    }
-
-    func resetVault() {
-        vault.reset()
-        note("Forgot all placeholders")
+        Banner.shared.showMessage("Unmasked \(plural(n, "value")) on the clipboard", symbol: "checkmark")
     }
 
     func openAccessibilitySettings() {
@@ -106,36 +150,37 @@ final class AppModel: ObservableObject {
 
     // MARK: Settings helpers
 
-    func addLastAppAsTarget() {
-        guard let id = lastExternalApp?.bundleIdentifier else { return }
-        settings.addLine(id, to: \.targetAppsText)
+    /// Adds or removes the frontmost place (the popover's switch).
+    func setMasking(_ on: Bool, for place: FrontmostPlace) {
+        switch place.kind {
+        case .app:
+            if on { settings.addLine(place.bundleID, to: \.targetAppsText) }
+            else { settings.removeLine(place.bundleID, from: \.targetAppsText) }
+        case .site(let host, let url):
+            if on { settings.addSite(host) } else { settings.removeSites(matching: url) }
+        case .unreadableTab:
+            break
+        }
     }
 
-    /// Reports back through `done` (on the main thread) for the panel's status line.
-    func addCurrentTabDomain(done: @escaping (String) -> Void) {
-        guard let id = lastExternalApp?.bundleIdentifier, ContextDetector.isSupportedBrowser(id) else {
-            return done("Switch to a tab in a supported browser first, then come back here.")
-        }
-        ContextDetector.currentURL(bundleID: id) { [settings] url in
-            if let url, let host = settings.addSite(url) {
-                done("Added \(host)")
-            } else {
-                done("Couldn't read the tab URL. Check System Settings → Privacy & Security → Automation.")
-            }
-        }
+    /// Adds an app chosen in Settings (from the running apps or an .app bundle).
+    func addApp(bundleID: String) {
+        settings.addLine(bundleID, to: \.targetAppsText)
+        FrontmostTracker.shared.refresh()
     }
 
     /// Asks each running supported browser for its tab URL, which also triggers macOS's Automation prompt.
     func requestBrowserAccess(done: @escaping (String) -> Void) {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
             .filter(ContextDetector.isSupportedBrowser).sorted()
-        guard !running.isEmpty else { return done("Open the browser(s) you use first.") }
+        guard !running.isEmpty else { return done("Open the browsers you use first, then check again.") }
         var lines: [String: String] = [:]
         let group = DispatchGroup()
         for id in running {
             group.enter()
-            ContextDetector.currentURL(bundleID: id) { url in
-                lines[id] = "\(id): \(url != nil ? "✓ access granted" : "✗ no access (or no window open)")"
+            ContextDetector.currentURL(bundleID: id) { [weak self] url in
+                let name = self?.appInfo(id).name ?? id
+                lines[id] = url != nil ? "\(name): can read tabs" : "\(name): no access, or no window open"
                 group.leave()
             }
         }
@@ -160,8 +205,10 @@ final class AppModel: ObservableObject {
         return info
     }
 
-    var lastAppIsBrowser: Bool {
-        lastExternalApp?.bundleIdentifier.map(ContextDetector.isSupportedBrowser) ?? false
+    /// Installed browsers whose tabs Cuttle can't read, for the warning in Settings.
+    var installedUnreadableBrowsers: [String] {
+        ContextDetector.unreadableBrowsers.keys.sorted()
+            .filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
     }
 
     var launchAtLogin: Bool {

@@ -17,7 +17,7 @@ A macOS menu bar app. Choose where pasting should be safe: ChatGPT and Claude ar
 
 The AI works with the placeholders. When you copy its reply, Cuttle puts the real details back, so the draft is ready to send.
 
-Everything runs on your Mac. What you copy and paste never leaves it, and the list of which placeholder stands for which value is kept only in memory, until you quit. The one network request is a daily check of GitHub for a new version, which sends nothing about you and can be turned off under **Options**.
+Everything runs on your Mac. What you copy and paste never leaves it, and the list of which placeholder stands for which value is kept only in memory and forgotten at the end of the day (or after an hour, or when you quit: your choice). The one network request is a daily check of GitHub for a new version, which sends nothing about you and can be turned off in Settings.
 
 Useful whenever real people's details end up in a prompt: customer emails, CVs, support tickets, meeting notes, contracts. And it was built to handle what developers paste, too.
 
@@ -90,34 +90,42 @@ Needs Xcode or the Command Line Tools (`xcode-select --install`), macOS 13 or la
 
 ### Permissions
 1. **Accessibility** is required to intercept ⌘V. macOS asks on first launch. The menu bar icon shows a ⚠︎ shield until you grant it, and again if the grant is removed later.
-2. **Automation** is only needed for browser tabs, so the app can read the active tab's URL. Click **+ → Check browser access** with your browsers open.
+2. **Automation** is only needed for browser tabs, so the app can read the active tab's URL. macOS asks once per browser; **Settings → Advanced → Browser access → Check** asks for every browser you have open.
 
 > macOS ties the Accessibility grant to the app's signature, and ad-hoc builds get a new one every time,
 > so the switch in System Settings stays on but stops applying. `./build.sh --install` handles this: it quits
 > Cuttle, replaces the app, clears the stale grant and relaunches, so you only have to approve the prompt.
 > To keep the grant across rebuilds, run `scripts/make-signing-cert.sh` once. `./build.sh` then signs with that certificate.
 
-**Secure Input.** While another app has Secure Input on (a focused password field, or a terminal's "Secure Keyboard Entry"), macOS hides keystrokes from every other app, so Cuttle can't see ⌘V. The icon turns into a lock shield and the panel says so.
+**Secure Input.** While another app has Secure Input on (a focused password field, or a terminal's "Secure Keyboard Entry"), macOS hides keystrokes from every other app, so Cuttle can't see ⌘V. The icon turns into a lock shield and the popover says so.
 
 ## The round trip
 
-**Masking you can see.** After each masked paste, a small toast appears at the top centre of the screen, under the menu bar: *Masked 2 NAME, 1 EMAIL*. Click **Undo** and Cuttle swaps the masked paste for the original (it sends ⌘Z, then pastes the raw text).
+**The paste banner.** After each masked paste, a pill appears at the top centre of the screen, under the menu bar: *3 values masked*, with **Undo**. Hover over it to see what was replaced (`[EMAIL_1]  jane@example.com`) and click **Never mask** on anything that shouldn't have been. **Undo** swaps the masked paste for the original (Cuttle sends ⌘Z, then pastes the raw text). The banner goes away after five seconds, or stays while you hover. Nothing masked, no banner.
 
 **⌥⌘V pastes the original, once.** For the times you do want the real value in there.
 
-**Unmask on copy.** Tokens are stable within a session: the same value always gets the same token, so the model can reason about `[NAME_1]` consistently. When you copy a reply containing those tokens out of a target app, by keyboard or with the app's own copy button, the clipboard gets the real values back without a click. This works in the ChatGPT and Claude desktop apps as well as in browser tabs. HTML on the clipboard is rewritten too, so rich-text pastes come out right.
+**⌥⌘M always masks the selection.** Select a value Cuttle missed, like a client's name, and press ⌥⌘M to add it to **Always mask**.
 
-Each of these has a switch under **Options** in the panel.
+**Unmask on copy.** Tokens are stable within a session: the same value always gets the same token, so the model can reason about `[NAME_1]` consistently. When you copy a reply containing those tokens out of a target app, by keyboard or with the app's own copy button, the clipboard quietly gets the real values back. This works in the ChatGPT and Claude desktop apps as well as in browser tabs. HTML on the clipboard is rewritten too, so rich-text pastes come out right.
 
-## The panel
+## The menu bar
 
-Click the menu bar icon. You get an on/off switch, the apps and sites where masking is active (hover over a row to remove it, **+** adds the app or tab you were just using) and chips for what gets masked. Everything else is folded away: **Options** (understanding code and logs, the round-trip switches, clipboard and browser behaviour, update checks, launch at login) and **Custom terms**.
+The Cuttle icon is solid where a paste would be masked and faded where it wouldn't. Click it to see the app or site in front, whether pastes there are masked, and a switch to add it to or take it off your list. Below that:
 
-- **Always mask** / **Never mask** lists for client names, your company name, internal hostnames.
-- **Keep email domains** turns `jane@example.com` into `[EMAIL_1]@example.com`.
-- **Forget placeholders** clears which value each placeholder stands for. Quitting does too.
+- **Pause** for 15 minutes, an hour or until tomorrow. **Resume** ends it early.
+- **Unmask clipboard** puts the real values back into placeholders on the clipboard, for text that didn't come through a masked app.
+- **Settings…** (⌘,) and **Quit Cuttle**.
 
-**Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot and the panel shows it: installs from Homebrew get a **Copy** button for `brew update && brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
+## Settings
+
+- **General**: unmask on copy, restoring the clipboard, when to forget masked values (after an hour, at the end of the day or when Cuttle quits), launch at login, update checks.
+- **Apps & Sites**: everywhere Cuttle masks. **Add** takes a running app, any app from /Applications, or a website.
+- **Masking**: names, emails, phones, addresses, birthdays, user IDs, government IDs, payment cards, IP addresses, secrets. Organisations and places are there too, off by default.
+- **Terms**: **Never mask** and **Always mask** lists for your company name, internal hostnames, client names.
+- **Advanced**: understanding code and logs, keeping email domains (`[EMAIL_1]@example.com`), what to do when a tab can't be read, the two shortcuts.
+
+**Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot, and the popover and Settings show it: installs from Homebrew get a **Copy** button for `brew update && brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
 
 ### What gets masked
 
@@ -146,7 +154,7 @@ Detection lives in `Sources/CuttleCore`, a plain Swift library with no AppKit, s
 
 ```
 Sources/CuttleCore     FieldDetector (structure), PIIDetector (patterns, NLTagger), Masker, Vault
-Sources/Cuttle         menu bar app: paste interceptor, clipboard watcher, toast, panel
+Sources/Cuttle         menu bar app: paste interceptor, clipboard watcher, banner, popover, Settings
 Sources/cuttle-bench   accuracy benchmark → docs/ACCURACY.md
 Benchmarks/corpus      annotated sample logs; Benchmarks/samples has plain copies to paste
 ```
@@ -155,8 +163,8 @@ Benchmarks/corpus      annotated sample logs; Benchmarks/samples has plain copie
 
 - Only ⌘V is intercepted. Edit → Paste, right-click → Paste and drag-and-drop are not.
 - In browsers, each paste waits about 100 ms while the tab URL is looked up.
-- Firefox can't report its tab URL. Add `org.mozilla.firefox` as an app to mask every paste into it.
-- If a URL lookup fails, the paste is masked anyway by default (fail closed). You can turn this off in Options.
+- Firefox (and Zen, LibreWolf) can't report the tab URL, so Cuttle can't tell which site you're on, and pastes there go through as-is. Add the browser as an app to mask every paste into it.
+- If a URL lookup fails in another browser, the paste is masked anyway by default (fail closed). **Advanced → When a tab can't be read** changes this.
 - Undo relies on the target app's own ⌘Z. In apps that group typing and pasting into one undo step it can undo more than the paste.
 - Field masking needs a key. XML tags, CSV columns and some formats are still matched only by value; see the misses in [ACCURACY.md](docs/ACCURACY.md).
 - Names written in prose without capitals, and not seen in any field, can still slip through. Put important ones in **Always mask**.

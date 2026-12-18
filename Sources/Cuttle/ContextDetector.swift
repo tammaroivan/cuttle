@@ -23,7 +23,17 @@ enum ContextDetector {
         "com.ardia.browser": .chromium,
     ]
 
+    /// Browsers with no way to read the tab address from outside (no AppleScript support).
+    static let unreadableBrowsers: [String: String] = [
+        "org.mozilla.firefox": "Firefox",
+        "org.mozilla.firefoxdeveloperedition": "Firefox Developer Edition",
+        "org.mozilla.nightly": "Firefox Nightly",
+        "app.zen-browser.zen": "Zen",
+        "io.gitlab.librewolf-community": "LibreWolf",
+    ]
+
     static func isSupportedBrowser(_ bundleID: String) -> Bool { browsers[bundleID] != nil }
+    static func isUnreadableBrowser(_ bundleID: String) -> Bool { unreadableBrowsers[bundleID] != nil }
 
     /// Calls `completion` on the main thread with the front tab's URL, or nil if it can't be read in time.
     static func currentURL(bundleID: String, timeout: TimeInterval = 1.5, completion: @escaping (String?) -> Void) {

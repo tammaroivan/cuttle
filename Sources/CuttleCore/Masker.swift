@@ -62,9 +62,30 @@ public final class Vault {
     }
 }
 
+/// One value a paste replaced: `[EMAIL_1]` (or `[EMAIL_1]@example.com`) for `jane@example.com`.
+public struct MaskedItem: Sendable, Equatable {
+    public let placeholder: String
+    public let original: String
+    public let kind: PIIKind
+
+    public init(placeholder: String, original: String, kind: PIIKind) {
+        self.placeholder = placeholder
+        self.original = original
+        self.kind = kind
+    }
+}
+
 public struct MaskResult {
     public let text: String
     public let matches: [PIIMatch]
+    /// What was replaced, in reading order, one entry per distinct placeholder.
+    public let items: [MaskedItem]
+
+    public init(text: String, matches: [PIIMatch], items: [MaskedItem] = []) {
+        self.text = text
+        self.matches = matches
+        self.items = items
+    }
 
     /// Counts per kind, most frequent first: [(NAME, 2), (EMAIL, 1)].
     public var counts: [(kind: PIIKind, count: Int)] {
@@ -109,6 +130,7 @@ public final class Masker {
         config.knownUsers = v.users
         let matches = PIIDetector.detect(in: text, config: config)
         let out = NSMutableString(string: text)
+        var items: [MaskedItem] = []
         for m in matches.sorted(by: { $0.range.location > $1.range.location }) {
             let replacement: String
             if m.kind == .email, o.keepEmailDomain, let at = m.text.lastIndex(of: "@") {
@@ -120,7 +142,11 @@ public final class Masker {
                 replacement = v.token(for: m.text, kind: m.kind)
             }
             out.replaceCharacters(in: m.range, with: replacement)
+            items.append(MaskedItem(placeholder: replacement, original: m.text, kind: m.kind))
         }
-        return MaskResult(text: out as String, matches: matches)
+        // Built back to front; dedupe keeping the first mention.
+        var seen = Set<String>()
+        let ordered = items.reversed().filter { seen.insert($0.placeholder).inserted }
+        return MaskResult(text: out as String, matches: matches, items: ordered)
     }
 }

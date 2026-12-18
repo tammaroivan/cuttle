@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0] - 2026-12-18
+
+### Changed
+- **Redesign.** The paste banner is now the main way to work with Cuttle, the menu bar popover is about the app or tab in front, and everything you set once moved to a Settings window (⌘,).
+- **Paste banner** (replaces the toast): "3 values masked" with **Undo** and a five-second countdown ring around the Cuttle mark. Hover to hold it and see each placeholder next to the value it replaced, with **Never mask** per row. No banner when nothing was masked.
+- **Popover**: the app or site in front with its status (masked, not masked, tab can't be read, paused) and a switch to add or remove it, then **Pause** (15 minutes, 1 hour, until tomorrow), **Unmask clipboard**, **Settings…** and **Quit**. The on/off switch is replaced by Pause; if Cuttle was switched off, it starts paused.
+- **Menu bar icon**: solid where a paste would be masked, faded where it wouldn't or while paused.
+- **Settings window** with toolbar tabs: General (version and update status, clipboard behaviour, launch at login), Apps & Sites (add a running app, any app from /Applications, or a website), Masking, Terms (Never mask and Always mask) and Advanced.
+- Placeholders are forgotten at the end of the day by default. Settings has After 1 hour, At end of day and When Cuttle quits, replacing the Forget button.
+- Unmask on copy is silent: no toast.
+- Settings flags installed browsers whose tabs Cuttle can't read (Firefox, Zen, LibreWolf). Pastes there still go through as-is unless the browser is added as an app.
+
+### Added
+- ⌥⌘M adds the selected text to Always mask, for values Cuttle missed.
+
 ## [0.2.7] - 2026-12-18
 
 ### Fixed

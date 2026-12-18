@@ -90,12 +90,12 @@ final class AppModel: ObservableObject {
         guard let text = NSPasteboard.general.string(forType: .string) else { return }
         let (unmasked, n) = vault.unmask(text)
         ClipboardWatcher.shared.write(unmasked)
-        note(n == 0 ? "No known tokens in the clipboard" : "Clipboard: unmasked \(plural(n, "value"))")
+        note(n == 0 ? "No placeholders on the clipboard" : "Clipboard: unmasked \(plural(n, "value"))")
     }
 
     func resetVault() {
         vault.reset()
-        note("Token mapping cleared")
+        note("Forgot all placeholders")
     }
 
     func openAccessibilitySettings() {

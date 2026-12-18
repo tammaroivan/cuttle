@@ -14,15 +14,14 @@ cask "cuttle" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Cuttle.app"
 
   # Cuttle is signed with its own certificate but not notarised by Apple, so Gatekeeper would refuse
   # to open the download. Clearing the quarantine flag lets it open like a locally built app.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/Cuttle.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Cuttle.app"]
   end
 
   uninstall quit: "com.ivantammaro.cuttle"

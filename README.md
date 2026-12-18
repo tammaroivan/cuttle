@@ -2,9 +2,26 @@
 
 # Cuttle
 
-*Camouflages personal data and secrets in the logs you paste.*
+*Hides personal details in what you paste into AI chats, and puts them back when you copy the answer.*
 
-A macOS menu bar app for developers. Pick the apps and sites where pasting should be safe: ChatGPT and Claude out of the box, plus Slack, Jira, GitHub or anything else you add. When you press ⌘V there, Cuttle masks what you paste. When an AI answers with those placeholders and you copy the reply back out, the real values come back on their own.
+A macOS menu bar app. Choose where pasting should be safe: ChatGPT and Claude are set up out of the box, and you can add any app or website (Slack, Jira, your email…). When you press ⌘V there, Cuttle swaps names, email addresses, phone numbers, street addresses, card numbers and passwords for placeholders such as `[NAME_1]`:
+
+```diff
+- Can you help me reply to Sarah Mitchell? Her email is sarah.mitchell@outlook.com
+- and her mobile is 0412 555 019. She wants a refund to card 4111 1111 1111 1111.
++ Can you help me reply to [NAME_1]? Her email is [EMAIL_1]
++ and her mobile is [PHONE_1]. She wants a refund to card [CARD_1].
+```
+
+The AI works with the placeholders. When you copy its reply, Cuttle puts the real details back, so the draft is ready to send.
+
+Everything runs on your Mac. Nothing is sent anywhere, and the list of which placeholder stands for which value is kept only in memory, until you quit.
+
+Useful whenever real people's details end up in a prompt: customer emails, CVs, support tickets, meeting notes, contracts. And it was built to handle what developers paste, too.
+
+## Built for logs and code
+
+Most clipboard maskers are built for chat text. They look at each *value* and guess: does this look like a name? That works for "Hi Sarah," and fails on logs, config and API responses:
 
 ```diff
 - {"level":"error","user_id":48213,"name":"daniel o'brien","customer_email":"dobrien@example.com",
@@ -15,11 +32,7 @@ A macOS menu bar app for developers. Pick the apps and sites where pasting shoul
 + Authorization: Bearer [SECRET_2]
 ```
 
-Everything runs on your Mac. Nothing goes over the network, and the token ↔ value map lives only in memory.
-
-## Why another masker
-
-Most clipboard maskers are built for chat text. They look at each *value* and guess: does this look like a name? That works for "Hi Sarah," and fails on what developers actually paste. In `{"name": "daniel o'brien"}` the value is a lowercase string in a JSON blob, and no name model will flag it.
+ In `{"name": "daniel o'brien"}` the value is a lowercase string in a JSON blob, and no name model will flag it.
 
 Cuttle also reads *where the value sits*. The key `name`, `customer_email`, `DB_PASSWORD` or `X-User-Email` already says what the value is, whatever it looks like. The same idea covers:
 
@@ -96,11 +109,11 @@ Each of these has a switch under **Options** in the panel.
 
 ## The panel
 
-Click the menu bar icon. You get an on/off switch, the apps and sites where masking is active (hover over a row to remove it, **+** adds the app or tab you were just using) and chips for what gets masked. Everything else is folded away: **Options** (field-name masking, the round-trip switches, clipboard and browser behaviour, launch at login) and **Custom terms**.
+Click the menu bar icon. You get an on/off switch, the apps and sites where masking is active (hover over a row to remove it, **+** adds the app or tab you were just using) and chips for what gets masked. Everything else is folded away: **Options** (understanding code and logs, the round-trip switches, clipboard and browser behaviour, launch at login) and **Custom terms**.
 
 - **Always mask** / **Never mask** lists for client names, your company name, internal hostnames.
 - **Keep email domains** turns `jane@gmail.com` into `[EMAIL_1]@gmail.com`.
-- **Forget tokens** clears the mapping. Quitting does too.
+- **Forget placeholders** clears which value each placeholder stands for. Quitting does too.
 
 ### What gets masked
 

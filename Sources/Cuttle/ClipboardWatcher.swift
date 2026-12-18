@@ -115,7 +115,7 @@ final class ClipboardWatcher {
                               actionTitle: "Undo") { [weak self] in
                 guard let self, pb.changeCount == restoredCount else { return }
                 write(before)
-                model.note("Clipboard keeps the tokens")
+                model.note("Clipboard keeps the placeholders")
             }
         }
     }

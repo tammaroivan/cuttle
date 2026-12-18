@@ -27,6 +27,6 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Cuttle reads the active tab's URL to decide whether to mask what you paste.</string>
+    <string>Cuttle checks which website the active tab is on, to decide whether to mask what you paste.</string>
 </dict>
 </plist>

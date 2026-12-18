@@ -243,7 +243,7 @@ struct PanelView: View {
 
     private var options: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingRow(title: "Mask by field name", subtitle: "JSON keys, logfmt, .env, headers, DSNs", isOn: $settings.fieldMasking)
+            SettingRow(title: "Understand code and logs", subtitle: "Masks values by their label, like \"email\": or PASSWORD=", isOn: $settings.fieldMasking)
             SettingRow(title: "Keep email domains",
                        subtitle: settings.keepEmailDomain ? "[EMAIL_1]@gmail.com" : "[EMAIL_1]",
                        monoSubtitle: true,
@@ -252,7 +252,7 @@ struct PanelView: View {
             SettingRow(title: "⌥⌘V pastes the original", subtitle: "Skips masking for one paste", isOn: $settings.rawPasteShortcut)
             SettingRow(title: "Unmask on copy", subtitle: "Copying a reply restores the real values", isOn: $settings.unmaskOnCopy)
             SettingRow(title: "Restore clipboard after paste", subtitle: "Your clipboard keeps the real text", isOn: $settings.restoreClipboard)
-            SettingRow(title: "Mask if tab URL is unreadable", subtitle: "Safer when browser access is denied", isOn: $settings.maskWhenURLUnknown)
+            SettingRow(title: "Mask when a tab can't be checked", subtitle: "If Cuttle can't read the browser tab's address", isOn: $settings.maskWhenURLUnknown)
             SettingRow(title: "Launch at login", subtitle: nil,
                        isOn: Binding(get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
         }
@@ -263,9 +263,10 @@ struct PanelView: View {
     private var footer: some View {
         HStack(spacing: 14) {
             Button("Unmask clipboard") { model.unmaskClipboard() }
-                .help("Swap [NAME_1]-style tokens in your clipboard back to the real values")
-            Button(model.vaultCount == 0 ? "No tokens" : "Forget \(model.vaultCount) tokens") { model.resetVault() }
+                .help("Put the real details back in place of the [NAME_1]-style placeholders on your clipboard")
+            Button(model.vaultCount == 0 ? "Nothing masked yet" : "Forget \(model.vaultCount) placeholders") { model.resetVault() }
                 .disabled(model.vaultCount == 0)
+                .help("Forget which real value each placeholder stands for. Quitting does this too.")
             Spacer()
             Button("Quit") { NSApp.terminate(nil) }
         }

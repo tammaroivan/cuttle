@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1] - 2026-12-18
+
+### Changed
+- Plainer wording in the panel: "placeholders" instead of "tokens", "Understand code and logs" instead of "Mask by field name", and a clearer browser-permission prompt.
+- The Accessibility warning only suggests removing and re-adding Cuttle when its switch is already on, since signed updates keep the permission.
+- Homebrew cask updated for Homebrew 7 (`postflight_steps`, new macOS requirement syntax).
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

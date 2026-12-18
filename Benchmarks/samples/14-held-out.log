@@ -1,8 +1,8 @@
 <customer><id>48213</id><name>daniel o'brien</name><email>dobrien@example.com</email></customer>
 name,email,phone
-mei chen,mei.chen@example.org,+61 412 555 773
+mei chen,mei.chen@example.org,+61 491 570 158
 &{ID:48213 Name:daniel o'brien Email:dobrien@example.com Role:admin}
-Parameters: {"user"=>{"email"=>"a.ngata@example.co.nz", "password"=>"[FILTERED]", "first_name"=>"aroha"}}
+Parameters: {"user"=>{"email"=>"a.ngata@example.com", "password"=>"[FILTERED]", "first_name"=>"aroha"}}
 docker run -e POSTGRES_PASSWORD=dockerpw77 -e TZ=UTC postgres:16
 arn:aws:iam::123456789012:user/dobrien
 Author: daniel o'brien <dobrien@example.com>

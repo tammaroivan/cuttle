@@ -277,7 +277,7 @@ struct PanelView: View {
                        subtitle: settings.keepEmailDomain ? "[EMAIL_1]@gmail.com" : "[EMAIL_1]",
                        monoSubtitle: true,
                        isOn: $settings.keepEmailDomain)
-            SettingRow(title: "Show what got masked", subtitle: "Toast in the top-right corner, with Undo", isOn: $settings.showToast)
+            SettingRow(title: "Show what got masked", subtitle: "A note at the top of the screen, with Undo", isOn: $settings.showToast)
             SettingRow(title: "⌥⌘V pastes the original", subtitle: "Skips masking for one paste", isOn: $settings.rawPasteShortcut)
             SettingRow(title: "Unmask on copy", subtitle: "Copying a reply restores the real values", isOn: $settings.unmaskOnCopy)
             SettingRow(title: "Restore clipboard after paste", subtitle: "Your clipboard keeps the real text", isOn: $settings.restoreClipboard)

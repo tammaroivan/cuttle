@@ -10,6 +10,6 @@ AxiosError: Request failed with status code 403
       'Content-Type': 'application/json',
       Authorization: 'Bearer {{SECRET:sk-test-EXAMPLEKEY0000000000000000abcd}}',
     },
-    data: '{"contact_name":"{{NAME:li wei}}","work_email":"{{EMAIL:li.wei@example.com}}","mobile_number":"{{PHONE:+65 8123 4567}}"}'
+    data: '{"contact_name":"{{NAME:li wei}}","work_email":"{{EMAIL:li.wei@example.com}}","mobile_number":"{{PHONE:+1 646 555 0168}}"}'
   }
 }

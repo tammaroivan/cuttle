@@ -112,7 +112,7 @@ public final class Masker {
         for m in matches.sorted(by: { $0.range.location > $1.range.location }) {
             let replacement: String
             if m.kind == .email, o.keepEmailDomain, let at = m.text.lastIndex(of: "@") {
-                // jane.doe@gmail.com -> [EMAIL_1]@gmail.com ; unmask restores just the local part.
+                // jane.doe@example.com -> [EMAIL_1]@example.com ; unmask restores just the local part.
                 let local = String(m.text[..<at])
                 let domain = String(m.text[at...])
                 replacement = v.token(for: m.text, kind: .email, variant: "@", restoreAs: local) + domain

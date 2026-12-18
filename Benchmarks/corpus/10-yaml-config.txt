@@ -27,4 +27,4 @@ services:
       POSTGRES_PASSWORD: {{SECRET:compose-pw-123}}
 oncall:
   primary_contact_name: {{NAME:Aroha Ngata}}
-  phone: {{PHONE:+64 21 555 0147}}
+  phone: {{PHONE:+1 212 555 0147}}

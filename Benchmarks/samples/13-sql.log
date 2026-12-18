@@ -1,5 +1,5 @@
 INSERT INTO customers (id, name, email, phone) VALUES
-  (48213, 'daniel o''brien', 'dobrien@example.com', '+61 412 555 019'),
+  (48213, 'daniel o''brien', 'dobrien@example.com', '+61 491 570 156'),
   (48214, 'mei chen', 'mei.chen@example.org', NULL);
-UPDATE users SET email = 'a.ngata@example.co.nz', password_hash = '$2b$12$abcdefghijklmnopqrstuv' WHERE username = 'angata';
+UPDATE users SET email = 'a.ngata@example.com', password_hash = '$2b$12$abcdefghijklmnopqrstuv' WHERE username = 'angata';
 SELECT * FROM orders WHERE customer_id = 48213 AND status = 'failed';

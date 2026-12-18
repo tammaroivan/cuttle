@@ -12,7 +12,7 @@ final class AppSettings: ObservableObject {
     @Stored("keepEmailDomain") var keepEmailDomain = false
     /// Mask values by their key/header/URL position (JSON, logfmt, .env, DSNs, Authorization…).
     @Stored("fieldMasking") var fieldMasking = true
-    /// Toast in the top-right corner after masking, with Undo.
+    /// Toast at the top centre of the screen after masking, with Undo.
     @Stored("showToast") var showToast = true
     /// ⌥⌘V pastes the clipboard as-is, once.
     @Stored("rawPasteShortcut") var rawPasteShortcut = true

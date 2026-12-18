@@ -4,13 +4,15 @@
 
 *Hides personal details in what you paste into AI chats, and puts them back when you copy the answer.*
 
+<p align="center"><img src="docs/demo.gif" width="800" alt="A customer message is cut from Notes and pasted into ChatGPT, where Cuttle replaces the name, address, phone and email with placeholders. Cutting it back out of ChatGPT and pasting into Notes restores the real details."></p>
+
 A macOS menu bar app. Choose where pasting should be safe: ChatGPT and Claude are set up out of the box, and you can add any app or website (Slack, Jira, your email…). When you press ⌘V there, Cuttle swaps names, email addresses, phone numbers, street addresses, card numbers and passwords for placeholders such as `[NAME_1]`:
 
 ```diff
-- Can you help me reply to Sarah Mitchell? Her email is sarah.mitchell@outlook.com
-- and her mobile is 0412 555 019. She wants a refund to card 4111 1111 1111 1111.
+- Can you help me reply to Sarah Mitchell? Her email is sarah.mitchell@example.com
+- and her phone is (555) 010-0143. She wants a refund to card 4111 1111 1111 1111.
 + Can you help me reply to [NAME_1]? Her email is [EMAIL_1]
-+ and her mobile is [PHONE_1]. She wants a refund to card [CARD_1].
++ and her phone is [PHONE_1]. She wants a refund to card [CARD_1].
 ```
 
 The AI works with the placeholders. When you copy its reply, Cuttle puts the real details back, so the draft is ready to send.
@@ -99,7 +101,7 @@ Needs Xcode or the Command Line Tools (`xcode-select --install`), macOS 13 or la
 
 ## The round trip
 
-**Masking you can see.** After each masked paste, a small toast appears in the top-right corner: *Masked 2 NAME, 1 EMAIL*. Click **Undo** and Cuttle swaps the masked paste for the original (it sends ⌘Z, then pastes the raw text).
+**Masking you can see.** After each masked paste, a small toast appears at the top centre of the screen, under the menu bar: *Masked 2 NAME, 1 EMAIL*. Click **Undo** and Cuttle swaps the masked paste for the original (it sends ⌘Z, then pastes the raw text).
 
 **⌥⌘V pastes the original, once.** For the times you do want the real value in there.
 
@@ -112,7 +114,7 @@ Each of these has a switch under **Options** in the panel.
 Click the menu bar icon. You get an on/off switch, the apps and sites where masking is active (hover over a row to remove it, **+** adds the app or tab you were just using) and chips for what gets masked. Everything else is folded away: **Options** (understanding code and logs, the round-trip switches, clipboard and browser behaviour, update checks, launch at login) and **Custom terms**.
 
 - **Always mask** / **Never mask** lists for client names, your company name, internal hostnames.
-- **Keep email domains** turns `jane@gmail.com` into `[EMAIL_1]@gmail.com`.
+- **Keep email domains** turns `jane@example.com` into `[EMAIL_1]@example.com`.
 - **Forget placeholders** clears which value each placeholder stands for. Quitting does too.
 
 **Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot and the panel shows it: installs from Homebrew get a **Copy** button for `brew update && brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.

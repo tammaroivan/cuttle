@@ -1,6 +1,6 @@
 ## Java stack trace
 2026-11-02 09:16:44.120 ERROR 4412 --- [nio-8080-exec-7] c.e.a.{{keep:AccountController}} : Request failed
-com.example.accounts.UserNotFoundException: No user with id {{USER:771204}} (lookup by email {{EMAIL:a.ngata@example.co.nz}})
+com.example.accounts.UserNotFoundException: No user with id {{USER:771204}} (lookup by email {{EMAIL:a.ngata@example.com}})
 	at com.example.accounts.UserService.findByEmail(UserService.java:142)
 	at com.example.accounts.AccountController.reset(AccountController.java:57)
 Caused by: org.postgresql.util.PSQLException: FATAL: password authentication failed for user "{{USER:svc_accounts}}"

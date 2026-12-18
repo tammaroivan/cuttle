@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A small, non-activating toast in the top-right corner: "Masked 2 NAME, 1 EMAIL   Undo".
-/// Clicking it never steals focus from the app you pasted into.
+/// A small, non-activating toast at the top centre of the screen, under the menu bar:
+/// "Masked 2 NAME, 1 EMAIL   Undo". Same spot in every app. Clicking it never steals focus.
 @MainActor
 final class Toast {
     static let shared = Toast()
@@ -68,10 +68,10 @@ final class Toast {
         return panel
     }
 
-    /// Top-right corner of the main screen, where macOS shows notifications. Same spot every time.
+    /// Top centre of the active screen, just under the menu bar.
     private static func origin(for size: NSSize) -> NSPoint {
         let visible = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        return NSPoint(x: visible.maxX - size.width - 12, y: visible.maxY - size.height - 12)
+        return NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - size.height - 10)
     }
 }
 
@@ -91,7 +91,7 @@ final class ToastState: ObservableObject {
 
 private struct ToastView: View {
     /// Fixed, so every toast lines up in the same place whatever it says.
-    static let width: CGFloat = 320
+    static let width: CGFloat = 400
     @ObservedObject var state: ToastState
 
     var body: some View {
@@ -100,7 +100,8 @@ private struct ToastView: View {
                 .renderingMode(.template)
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
-                Text(state.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(state.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail = state.detail {
                     Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }

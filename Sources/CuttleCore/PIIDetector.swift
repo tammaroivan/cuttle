@@ -346,7 +346,7 @@ public enum PIIDetector {
         return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map(\.range)
     }
 
-    /// "sarah.connor+work@x.com" -> ["Sarah Connor"]
+    /// "sarah.connor+work@example.com" -> ["Sarah Connor"]
     public static func namesFromEmail(_ email: String) -> [String] {
         guard var local = email.split(separator: "@").first.map(String.init) else { return [] }
         if let plus = local.firstIndex(of: "+") { local = String(local[..<plus]) }

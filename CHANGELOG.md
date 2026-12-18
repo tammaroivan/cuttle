@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.6] - 2026-12-18
+
+### Changed
+- The toast now appears at the top centre of the screen, under the menu bar, instead of the top-right corner. It's wider, and a long summary wraps instead of being cut off.
+- Examples in the README, the benchmark samples and code comments use only reserved fictional values (`example.com` emails, 555-01xx and ACMA test phone numbers).
+- The README opens with a demo GIF.
+
 ## [0.2.5] - 2026-12-18
 
 ### Added

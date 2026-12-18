@@ -468,7 +468,7 @@ public enum FieldDetector {
 
         static let sqlInsertRE = PIIDetector.re(#"(?is)\binsert\s+into\s+[\w."`\[\]]+\s*\(([^)]*)\)\s*values\s*"#)
 
-        /// INSERT INTO customers (id, name, email) VALUES (1, 'daniel o''brien', 'd@x.com'), (…)
+        /// INSERT INTO customers (id, name, email) VALUES (1, 'daniel o''brien', 'd@example.com'), (…)
         func sqlInserts() {
             for m in Self.sqlInsertRE.matches(in: text, range: full) {
                 let columns = ns.substring(with: m.range(at: 1)).split(separator: ",")

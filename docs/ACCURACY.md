@@ -45,10 +45,10 @@ against; its score is the better guide to how Cuttle does on formats nobody has 
 | `EMAIL` | 23 | 96% | 100% |
 | `IP` | 9 | 100% | 100% |
 | `PHONE` | 8 | 100% | 100% |
-| `ID` | 3 | 33% | 67% |
 | `ADDRESS` | 3 | 67% | 100% |
-| `DOB` | 2 | 50% | 100% |
+| `ID` | 3 | 33% | 67% |
 | `CARD` | 2 | 100% | 100% |
+| `DOB` | 2 | 50% | 100% |
 
 ### Still missed
 

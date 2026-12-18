@@ -7,7 +7,7 @@
     "id": {{USER:48213}},
     "name": "{{NAME:daniel o'brien}}",
     "customer_email": "{{EMAIL:dobrien@example.com}}",
-    "phone": "{{PHONE:+61 412 555 019}}",
+    "phone": "{{PHONE:+61 491 570 156}}",
     "dateOfBirth": "{{DOB:1987-03-14}}",
     "address": {
       "street": "{{ADDRESS:14 Kestrel Lane}}",

@@ -1,9 +1,9 @@
 ## Held-out formats (written after tuning, not tuned against)
 <customer><id>{{USER:48213}}</id><name>{{NAME:daniel o'brien}}</name><email>{{EMAIL:dobrien@example.com}}</email></customer>
 name,email,phone
-{{NAME:mei chen}},{{EMAIL:mei.chen@example.org}},{{PHONE:+61 412 555 773}}
+{{NAME:mei chen}},{{EMAIL:mei.chen@example.org}},{{PHONE:+61 491 570 158}}
 &{ID:{{USER:48213}} Name:{{NAME:daniel o'brien}} Email:{{EMAIL:dobrien@example.com}} Role:{{keep:admin}}}
-Parameters: {"user"=>{"email"=>"{{EMAIL:a.ngata@example.co.nz}}", "password"=>"[FILTERED]", "first_name"=>"{{NAME:aroha}}"}}
+Parameters: {"user"=>{"email"=>"{{EMAIL:a.ngata@example.com}}", "password"=>"[FILTERED]", "first_name"=>"{{NAME:aroha}}"}}
 docker run -e POSTGRES_PASSWORD={{SECRET:dockerpw77}} -e TZ={{keep:UTC}} postgres:16
 arn:aws:iam::{{ID:123456789012}}:user/{{USER:dobrien}}
 Author: {{NAME:daniel o'brien}} <{{EMAIL:dobrien@example.com}}>

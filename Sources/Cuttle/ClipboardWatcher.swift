@@ -112,11 +112,11 @@ final class ClipboardWatcher {
         model.note("Unmasked \(values) copied from \(location)")
         if settings.showToast {
             Toast.shared.show(title: "Unmasked \(values)", detail: "Copied from \(location) with real values",
-                              actionTitle: "Undo") { [weak self] in
+                              actionTitle: "Undo", action: { [weak self] in
                 guard let self, pb.changeCount == restoredCount else { return }
                 write(before)
                 model.note("Clipboard keeps the placeholders")
-            }
+            })
         }
     }
 

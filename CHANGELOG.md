@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-18
 
 ### Added
 - **Field-aware masking.** Values are masked by the key, header or URL part they sit in, not only by what they look like: JSON (including JSON escaped inside log lines), JS objects, Python and Ruby reprs, logfmt, query strings, `.env`, YAML and Kubernetes env lists, HTTP headers (`Authorization` keeps its scheme, `Cookie`, `X-Api-Key`), `curl -u`, connection strings (Postgres, MySQL, MongoDB, Redis, AMQP, JDBC, ADO.NET, Sentry DSNs), private key blocks, home directories in stack traces, REST paths, access logs and SQL `INSERT` columns. Parent objects give context, so `{"customer": {"id": 48213}}` masks the ID and `{"items": [{"name": "Standard plan"}]}` doesn't.

@@ -143,6 +143,7 @@ final class PasteInterceptor {
         if mode == .raw {
             // In a target, ⌥⌘V becomes a plain, unmasked ⌘V. Elsewhere it keeps its usual meaning.
             if context.active {
+                ClipboardWatcher.shared.restoreNow()   // a masked swap may still be on the clipboard
                 var plain = original.flags
                 plain.remove(.maskAlternate)
                 Keystrokes.repost(original, flags: plain)
@@ -153,7 +154,7 @@ final class PasteInterceptor {
             return
         }
 
-        guard context.active, let text = NSPasteboard.general.string(forType: .string) else {
+        guard context.active, let text = ClipboardWatcher.shared.userText else {
             Keystrokes.repost(original)
             return
         }
@@ -163,7 +164,8 @@ final class PasteInterceptor {
             return
         }
 
-        ClipboardWatcher.shared.swapIn(result.text, restoreAfter: AppSettings.shared.restoreClipboard ? 0.6 : nil)
+        // Long enough for a busy app (still rendering the last big paste) to read the masked copy.
+        ClipboardWatcher.shared.swapIn(result.text, restoreAfter: AppSettings.shared.restoreClipboard ? 1.0 : nil)
         lastPaste = LastPaste(original: text, pid: pid, vEvent: original.copy() ?? original)
         Keystrokes.repost(original)
         AppModel.shared.didMask(result, in: context.location)

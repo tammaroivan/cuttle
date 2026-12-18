@@ -16,6 +16,26 @@ final class ClipboardWatcher {
     private var lastSeen = NSPasteboard.general.changeCount
     private var ownWrites: [Int] = []
 
+    /// A paste swap waiting to be undone: what to put back, and the change count of our swap.
+    private struct PendingRestore {
+        let original: PasteboardSnapshot
+        let swapCount: Int
+        let work: DispatchWorkItem
+    }
+    private var pending: PendingRestore?
+
+    /// The swap still on the clipboard, if any (nothing else has written since).
+    private var activeSwap: PendingRestore? {
+        guard let pending, NSPasteboard.general.changeCount == pending.swapCount else { return nil }
+        return pending
+    }
+
+    /// The text the user actually has on the clipboard. While a paste swap is in place this is the
+    /// original, not the masked copy, so a quick second ⌘V masks the real text again.
+    var userText: String? {
+        activeSwap?.original.string ?? NSPasteboard.general.string(forType: .string)
+    }
+
     func start() {
         guard timer == nil else { return }
         let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -45,14 +65,32 @@ final class ClipboardWatcher {
     /// Puts `text` on the clipboard for a paste. After `restoreAfter` seconds the previous contents
     /// come back, unless something else has used the clipboard in the meantime. Both writes are
     /// marked transient, so clipboard history apps skip them: neither is something the user copied.
+    ///
+    /// A second swap while one is still in place (pasting twice in quick succession) keeps the first
+    /// one's original and restarts the timer, so the clipboard stays masked until the app has read it.
     func swapIn(_ text: String, restoreAfter delay: TimeInterval?) {
-        let previous = PasteboardSnapshot(NSPasteboard.general)
+        let previous = activeSwap?.original ?? PasteboardSnapshot(NSPasteboard.general)
+        pending?.work.cancel()
+        pending = nil
+
         let item = NSPasteboardItem()
         item.setString(text, forType: .string)
         let ours = ownWrite([item], transient: true)
         guard let delay else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            if NSPasteboard.general.changeCount == ours { self.ownWrite(previous.pasteboardItems, transient: true) }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.restoreNow() }
+        }
+        pending = PendingRestore(original: previous, swapCount: ours, work: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// Puts the original back now if a swap is still in place (before a raw ⌥⌘V paste, say).
+    func restoreNow() {
+        guard let pending else { return }
+        pending.work.cancel()
+        self.pending = nil
+        if NSPasteboard.general.changeCount == pending.swapCount {
+            ownWrite(pending.original.pasteboardItems, transient: true)
         }
     }
 
@@ -164,6 +202,11 @@ struct PasteboardSnapshot {
 
     init(items: [[(NSPasteboard.PasteboardType, Data)]]) {
         self.items = items
+    }
+
+    /// The plain text on the first item, if any.
+    var string: String? {
+        items.first?.first { $0.0 == .string }.flatMap { String(data: $0.1, encoding: .utf8) }
     }
 
     /// Fresh items to write back (an NSPasteboardItem can only be written once).

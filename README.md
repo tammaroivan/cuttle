@@ -139,7 +139,7 @@ Click the menu bar icon. You get an on/off switch, the apps and sites where mask
 
 1. A `CGEventTap` sees ⌘V. If the frontmost app isn't a target app or a supported browser, the event passes straight through with no delay.
 2. Otherwise Cuttle swallows the keystroke. It checks the bundle ID, or reads the tab URL via AppleScript and substring-matches it against your patterns.
-3. It masks the clipboard text and re-posts ⌘V, tagged so the tap ignores it. After about 0.6 s it puts your original clipboard back, every type intact, unless something else has changed the clipboard in the meantime.
+3. It masks the clipboard text and re-posts ⌘V, tagged so the tap ignores it. About a second later it puts your original clipboard back, every type intact, unless something else has changed the clipboard in the meantime. Pressing ⌘V again before then masks the original again and restarts the wait.
 4. For unmask on copy, it checks the clipboard's change count four times a second. It only reads the contents while there are tokens to restore, and only rewrites them when the copy came from a target app or site.
 
 Detection lives in `Sources/CuttleCore`, a plain Swift library with no AppKit, so it can be unit-tested and benchmarked headless.

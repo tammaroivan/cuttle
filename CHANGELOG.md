@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.7] - 2026-12-18
+
+### Fixed
+- Pasting several times in quick succession could paste the unmasked text: the original came back on the clipboard before a busy app had read the masked copy. A paste while the masked copy is still on the clipboard now masks the original again and restarts the wait, which is now about a second. ⌥⌘V during that time pastes the original as intended.
+
 ## [0.2.6] - 2026-12-18
 
 ### Changed

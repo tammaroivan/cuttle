@@ -1,0 +1,14 @@
+AxiosError: Request failed with status code 403
+    at settle (C:\Users\priya.r\projects\crm\node_modules\axios\lib\core\settle.js:19:12)
+    at IncomingMessage.handleStreamEnd (C:\Users\priya.r\projects\crm\node_modules\axios\lib\adapters\http.js:589:11) {
+  code: 'ERR_BAD_REQUEST',
+  config: {
+    url: 'https://crm.example.com/api/contacts',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer sk-test-EXAMPLEKEY0000000000000000abcd',
+    },
+    data: '{"contact_name":"li wei","work_email":"li.wei@example.com","mobile_number":"+65 8123 4567"}'
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "ord_8F2kL9",
+  "status": "payment_failed",
+  "service": "checkout-service",
+  "customer": {
+    "id": 48213,
+    "name": "daniel o'brien",
+    "customer_email": "dobrien@example.com",
+    "phone": "+61 412 555 019",
+    "dateOfBirth": "1987-03-14",
+    "address": {
+      "street": "14 Kestrel Lane",
+      "city": "Ballarat",
+      "postcode": "3350"
+    }
+  },
+  "billing": {
+    "cardholderName": "DANIEL J OBRIEN",
+    "card_number": "4111 1111 1111 1111",
+    "last_name": "obrien"
+  },
+  "assignee": { "firstName": "priya", "lastName": "raghunathan", "team": "Payments" },
+  "items": [{ "name": "Standard plan", "qty": 1 }],
+  "environment": "Production",
+  "note": "Called daniel o'brien back about the declined card"
+}

@@ -1,0 +1,76 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching CFBundleShortVersionString in Resources/Info.plist).
+#
+# Required secrets (from scripts/make-signing-cert.sh):
+#   SIGNING_P12             base64 of build/signing/cuttle-signing.p12
+#   SIGNING_P12_PASSWORD
+# Optional:
+#   HOMEBREW_TAP_TOKEN      fine-grained token with contents:write on tammaroivan/homebrew-tap
+#
+# Releases are signed with the self-signed "Cuttle Self-Signed" certificate and are not notarised.
+# The fixed signature keeps users' Accessibility grant across updates. To switch to Developer ID
+# later, import that certificate instead, set SIGN_ID to its name and add the notary secrets that
+# scripts/release.sh lists.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches Info.plist
+        run: |
+          plist=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
+          [[ "v$plist" == "$GITHUB_REF_NAME" ]] || { echo "Tag $GITHUB_REF_NAME != Info.plist $plist"; exit 1; }
+
+      - name: Import signing certificate
+        env:
+          P12: ${{ secrets.SIGNING_P12 }}
+          P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          [[ -n "$P12" ]] || { echo "SIGNING_P12 secret is missing (see scripts/make-signing-cert.sh)"; exit 1; }
+          KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -T /usr/bin/codesign -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+
+      - name: Build and sign
+        env:
+          SIGN_ID: Cuttle Self-Signed
+        run: scripts/release.sh
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes=$(awk "/^## \\[?$version\\]?/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
+          notes+=$'\n\n'"**Install:** \`brew install --cask tammaroivan/tap/cuttle\`, or download the zip and see [Install](https://github.com/tammaroivan/cuttle#install) for opening an app that isn't notarised."
+          gh release create "$GITHUB_REF_NAME" "build/Cuttle-$version.zip" --title "Cuttle $version" --notes "$notes"
+
+      - name: Update Homebrew tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        if: env.TAP_TOKEN != ''
+        run: |
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/tammaroivan/homebrew-tap.git" tap
+          mkdir -p tap/Casks && cp build/cuttle.rb tap/Casks/cuttle.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/cuttle.rb
+          git commit -m "cuttle ${GITHUB_REF_NAME#v}" && git push

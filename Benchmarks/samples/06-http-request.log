@@ -1,0 +1,12 @@
+$ curl -v -u dobrien:curlpass99 "https://api.example.com/v2/customers/48213?email=dobrien%40example.com&api_key=k_live_7Hq2LpX9mZ3vR8"
+> GET /v2/customers/48213 HTTP/1.1
+> Host: api.example.com
+> Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0ODIxMyJ9.c2lnbmF0dXJlLWV4YW1wbGU
+> X-Api-Key: 9b1d2e7f4a6c8e0b3d5f7a9c
+> Cookie: session=7c4a8d09ca3762af61e59520943dc26494f8941b; theme=dark
+> X-User-Email: dobrien@example.com
+> X-Forwarded-For: 203.0.113.9
+> User-Agent: curl/8.4.0
+< HTTP/1.1 401 Unauthorized
+< Set-Cookie: refresh=Zm9vYmFyYmF6; HttpOnly; Secure
+-H "Proxy-Authorization: Basic ZG9icmllbjpodW50ZXIy"

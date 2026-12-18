@@ -1,0 +1,28 @@
+# Changelog
+
+## [0.2.0] - Unreleased
+
+### Added
+- **Field-aware masking.** Values are masked by the key, header or URL part they sit in, not only by what they look like: JSON (including JSON escaped inside log lines), JS objects, Python and Ruby reprs, logfmt, query strings, `.env`, YAML and Kubernetes env lists, HTTP headers (`Authorization` keeps its scheme, `Cookie`, `X-Api-Key`), `curl -u`, connection strings (Postgres, MySQL, MongoDB, Redis, AMQP, JDBC, ADO.NET, Sentry DSNs), private key blocks, home directories in stack traces, REST paths, access logs and SQL `INSERT` columns. Parent objects give context, so `{"customer": {"id": 48213}}` masks the ID and `{"items": [{"name": "Standard plan"}]}` doesn't.
+- New kinds: `USER` (usernames and user IDs) and `DOB`.
+- More secret formats: Stripe, GitLab, npm, Google API keys, Hugging Face, AWS `ASIA` keys.
+- **Toast** in the top-right corner after each masked paste ("Masked 2 NAME, 1 EMAIL") with **Undo**.
+- **⌥⌘V** pastes the original clipboard once.
+- **Unmask on copy** in target apps and sites, including the ChatGPT and Claude desktop apps. HTML on the clipboard is rewritten too.
+- `cuttle-bench` and an annotated sample corpus; results published in `docs/ACCURACY.md`.
+- Unit tests, CI, universal builds, hardened runtime, app icon.
+- Releases signed with a self-signed certificate (`scripts/make-signing-cert.sh`), so the Accessibility grant survives updates. A Homebrew cask in `tammaroivan/homebrew-tap` clears the quarantine flag; the README covers opening a manual download.
+
+### Changed
+- Split into a Swift package: `CuttleCore` (detection, no AppKit), the `Cuttle` app and `cuttle-bench`.
+- The panel is a popover under the menu bar icon. It scrolls when taller than the screen, keeps one section (Options or Custom terms) open at a time and opens folded. The "Try it" box is gone; the toast shows what each real paste masked.
+- Ardia added to the supported browsers.
+- Reading a browser tab's URL runs in the background with a 1.5 s limit, so a hung browser can't freeze typing.
+- ⌘V and ⌘Z are recognised on keyboard layouts that switch to QWERTY while ⌘ is held (Dvorak – QWERTY ⌘ and others).
+- Cuttle's own clipboard writes are marked as transient (nspasteboard.org), so clipboard managers skip the masked copy.
+- Accessibility access is checked every 2 seconds. If it's removed, the icon shows the ⚠︎ shield and Cuttle picks up again once it's granted.
+- The icon and panel show when another app's Secure Input stops Cuttle from seeing ⌘V.
+
+## [0.1.0]
+
+- First prototype: ⌘V interception for chosen apps and browser tabs, regex/NLTagger/NSDataDetector detection, stable session tokens, manual unmask.

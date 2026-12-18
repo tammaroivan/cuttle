@@ -1,0 +1,5 @@
+## logfmt (Heroku, Go, Loki)
+at={{keep:info}} method=GET path="/users/{{USER:48213}}/orders" host={{keep:api.example.com}} fwd="{{IP:198.51.100.23}}" dyno={{keep:web.1}} status=200
+level={{keep:error}} msg="charge declined" user_id={{USER:48213}} customer_name="{{NAME:daniel o'brien}}" email={{EMAIL:dobrien@example.com}} amount=4900
+level=warn msg="token refresh failed" session_id={{SECRET:9f86d081884c7d659a2feaa0c55ad015}} client_id={{keep:web-dashboard}} username={{USER:dobrien}}
+time=2026-11-02T09:15:01Z level=info component={{keep:scheduler}} job={{keep:nightly-export}} owner="{{NAME:Aroha Ngata}}" duration=3.2s

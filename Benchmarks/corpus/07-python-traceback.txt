@@ -1,0 +1,12 @@
+## Python traceback
+Traceback (most recent call last):
+  File "/Users/{{USER:dobrien}}/code/billing/app/tasks.py", line 88, in charge_customer
+    invoice = stripe.Invoice.create(customer=cust.stripe_id)
+  File "/home/{{USER:mchen}}/.venv/lib/python3.12/site-packages/stripe/api_resources.py", line 41, in create
+    raise error.CardError(msg, param, code)
+stripe.error.CardError: Your card was declined.
+During handling, local variables:
+    user = User(id={{USER:48213}}, name="{{NAME:daniel o'brien}}", email='{{EMAIL:dobrien@example.com}}', phone='{{PHONE:+1 415 555 0132}}')
+    retry_count = 3
+    queue = '{{keep:billing-high}}'
+ERROR {{keep:billing.tasks}}: charge failed for user {{USER:48213}} after 3 attempts

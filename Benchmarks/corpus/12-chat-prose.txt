@@ -1,0 +1,4 @@
+## Plain chat text
+Hi, looping in {{NAME:Sarah Connor}} ({{EMAIL:sarah.connor@example.com}}, {{PHONE:+61 412 555 678}}) about the move to {{ADDRESS:42 Wallaby Way, Sydney NSW 2000}}.
+{{NAME:Sarah}} says the card ending 1111 ({{CARD:4111 1111 1111 1111}}) was charged twice. Can you draft a reply?
+Also my SSN is {{ID:078-05-1120}} and the staging box is {{IP:10.0.0.12}}, ask {{NAME:Tom Okafor}} if it's still up.

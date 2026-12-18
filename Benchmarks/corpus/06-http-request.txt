@@ -1,0 +1,13 @@
+## HTTP request (curl -v, raw headers)
+$ curl -v -u {{USER:dobrien}}:{{SECRET:curlpass99}} "https://api.example.com/v2/customers/{{USER:48213}}?email={{EMAIL:dobrien%40example.com}}&api_key={{SECRET:k_live_7Hq2LpX9mZ3vR8}}"
+> GET /v2/customers/48213 HTTP/1.1
+> Host: {{keep:api.example.com}}
+> Authorization: Bearer {{SECRET:eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0ODIxMyJ9.c2lnbmF0dXJlLWV4YW1wbGU}}
+> X-Api-Key: {{SECRET:9b1d2e7f4a6c8e0b3d5f7a9c}}
+> Cookie: {{SECRET:session=7c4a8d09ca3762af61e59520943dc26494f8941b; theme=dark}}
+> X-User-Email: {{EMAIL:dobrien@example.com}}
+> X-Forwarded-For: {{IP:203.0.113.9}}
+> User-Agent: {{keep:curl/8.4.0}}
+< HTTP/1.1 401 Unauthorized
+< Set-Cookie: {{SECRET:refresh=Zm9vYmFyYmF6; HttpOnly; Secure}}
+-H "Proxy-Authorization: Basic {{SECRET:ZG9icmllbjpodW50ZXIy}}"

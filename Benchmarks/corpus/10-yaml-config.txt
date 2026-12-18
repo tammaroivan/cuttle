@@ -1,0 +1,30 @@
+## YAML config (Kubernetes, docker-compose)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{keep:checkout-service}}
+  namespace: {{keep:payments}}
+  labels:
+    app: {{keep:checkout}}
+    owner: {{keep:platform-team}}
+spec:
+  template:
+    spec:
+      containers:
+        - name: {{keep:api}}
+          image: {{keep:ghcr.io/example/checkout:1.4.2}}
+          env:
+            - name: {{keep:DB_PASSWORD}}
+              value: {{SECRET:hunter2}}
+            - name: SUPPORT_CONTACT
+              value: {{EMAIL:help@example.com}}
+---
+services:
+  db:
+    image: {{keep:postgres:16}}
+    environment:
+      POSTGRES_USER: {{USER:dobrien}}
+      POSTGRES_PASSWORD: {{SECRET:compose-pw-123}}
+oncall:
+  primary_contact_name: {{NAME:Aroha Ngata}}
+  phone: {{PHONE:+64 21 555 0147}}

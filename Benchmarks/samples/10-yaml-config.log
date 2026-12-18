@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-service
+  namespace: payments
+  labels:
+    app: checkout
+    owner: platform-team
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/checkout:1.4.2
+          env:
+            - name: DB_PASSWORD
+              value: hunter2
+            - name: SUPPORT_CONTACT
+              value: help@example.com
+---
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dobrien
+      POSTGRES_PASSWORD: compose-pw-123
+oncall:
+  primary_contact_name: Aroha Ngata
+  phone: +64 21 555 0147

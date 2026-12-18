@@ -1,0 +1,9 @@
+## Connection strings
+postgres://{{USER:dobrien}}:{{SECRET:s3cr3t!pw}}@db.example.com:5432/{{keep:orders}}
+postgresql://postgres:{{SECRET:localdev}}@localhost/test
+mysql://{{USER:app_rw}}:{{SECRET:Xk2%40pq9}}@10.0.4.12:3306/shop
+mongodb+srv://{{USER:mchen}}:{{SECRET:Kq7dLx2Pz}}@cluster0.abcde.mongodb.example.net/?retryWrites=true
+redis://:{{SECRET:redispass123}}@cache.example.com:6379/0
+amqp://{{USER:billing_worker}}:{{SECRET:guest-not-really}}@mq.example.com:5672/{{keep:prod}}
+jdbc:postgresql://db.example.com:5432/app?user={{USER:dobrien}}&password={{SECRET:jdbcPa55}}&ssl=true
+Server=sql01.example.com;Database={{keep:Payroll}};User Id={{USER:payroll_svc}};Password={{SECRET:Pa$$w0rd2026}};

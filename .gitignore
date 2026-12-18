@@ -1,0 +1,26 @@
+# SwiftPM and Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserdata
+
+# build.sh output, release zips and build/signing/ (the signing .p12 and its password)
+build/
+
+# Signing material, wherever it ends up
+*.p12
+*.p8
+*.pem
+*.key
+*.cer
+*.password
+
+# Editors and macOS
+.DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# The benchmark samples are test data; keep them even if a global gitignore drops *.log
+!Benchmarks/samples/*.log

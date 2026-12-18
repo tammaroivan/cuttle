@@ -1,0 +1,16 @@
+## .env file
+# Local development
+NODE_ENV={{keep:development}}
+APP_NAME={{keep:cuttle-demo}}
+DATABASE_URL=postgres://{{USER:dobrien}}:{{SECRET:hunter2-local}}@db.internal:5432/app
+REDIS_PASSWORD={{SECRET:r3d1s-s3cr3t-9921}}
+STRIPE_SECRET_KEY={{SECRET:stripe_dummy_4eC39HqLyjWDarjtT1zdp7dc}}
+JWT_SECRET="{{SECRET:change-me-to-something-long-and-random}}"
+AWS_ACCESS_KEY_ID={{SECRET:AKIAIOSFODNN7EXAMPLE}}
+AWS_SECRET_ACCESS_KEY={{SECRET:wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY}}
+SMTP_HOST={{keep:smtp.example.com}}
+SMTP_USER={{EMAIL:alerts@example.com}}
+SMTP_PASS={{SECRET:p4ssw0rd!}}
+ADMIN_EMAIL={{EMAIL:ops-oncall@example.com}}
+LOG_LEVEL={{keep:debug}}
+SENTRY_DSN=https://{{SECRET:0123456789abcdef0123456789abcdef}}@o12345.ingest.example.io/678

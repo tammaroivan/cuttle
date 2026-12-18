@@ -1,0 +1,5 @@
+## nginx access log
+{{IP:198.51.100.77}} - - [02/Nov/2026:09:17:03 +0000] "GET /api/users/{{USER:48213}}/invoices HTTP/1.1" 200 5123 "-" "{{keep:Mozilla/5.0}}"
+{{IP:203.0.113.150}} - {{USER:dobrien}} [02/Nov/2026:09:17:04 +0000] "POST /login?next=/account HTTP/1.1" 302 0 "-" "Mozilla/5.0"
+{{IP:192.0.2.18}} - - [02/Nov/2026:09:17:05 +0000] "GET /reset?email={{EMAIL:mei.chen@example.org}}&token={{SECRET:a81f9c3e77b2}} HTTP/1.1" 200 812 "-" "Mozilla/5.0"
+{{IP:192.0.2.18}} - - [02/Nov/2026:09:17:06 +0000] "GET /profiles/{{USER:li.wei}}/avatar.png HTTP/1.1" 404 0 "-" "Mozilla/5.0"

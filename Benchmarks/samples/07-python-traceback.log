@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/Users/dobrien/code/billing/app/tasks.py", line 88, in charge_customer
+    invoice = stripe.Invoice.create(customer=cust.stripe_id)
+  File "/home/mchen/.venv/lib/python3.12/site-packages/stripe/api_resources.py", line 41, in create
+    raise error.CardError(msg, param, code)
+stripe.error.CardError: Your card was declined.
+During handling, local variables:
+    user = User(id=48213, name="daniel o'brien", email='dobrien@example.com', phone='+1 415 555 0132')
+    retry_count = 3
+    queue = 'billing-high'
+ERROR billing.tasks: charge failed for user 48213 after 3 attempts

@@ -1,0 +1,15 @@
+# Local development
+NODE_ENV=development
+APP_NAME=cuttle-demo
+DATABASE_URL=postgres://dobrien:hunter2-local@db.internal:5432/app
+REDIS_PASSWORD=r3d1s-s3cr3t-9921
+STRIPE_SECRET_KEY=stripe_dummy_4eC39HqLyjWDarjtT1zdp7dc
+JWT_SECRET="change-me-to-something-long-and-random"
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+SMTP_HOST=smtp.example.com
+SMTP_USER=alerts@example.com
+SMTP_PASS=p4ssw0rd!
+ADMIN_EMAIL=ops-oncall@example.com
+LOG_LEVEL=debug
+SENTRY_DSN=https://0123456789abcdef0123456789abcdef@o12345.ingest.example.io/678

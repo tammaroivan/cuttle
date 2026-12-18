@@ -1,0 +1,28 @@
+name: Missed (or wrongly masked) value
+description: Cuttle let something personal through, or masked something it shouldn't have.
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Don't paste real data.** Replace real values with made-up ones of the same shape
+        (`daniel o'brien` → `mei chen`, keep the key names and the format exactly as they were).
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample (with fake values)
+      description: The smallest snippet that shows the problem, in the original format (JSON, log line, header…).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+      placeholder: "`mei chen` should be masked as NAME; `checkout-service` should be left alone."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Cuttle version and macOS version

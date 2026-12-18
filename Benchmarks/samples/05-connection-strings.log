@@ -1,0 +1,8 @@
+postgres://dobrien:s3cr3t!pw@db.example.com:5432/orders
+postgresql://postgres:localdev@localhost/test
+mysql://app_rw:Xk2%40pq9@10.0.4.12:3306/shop
+mongodb+srv://mchen:Kq7dLx2Pz@cluster0.abcde.mongodb.example.net/?retryWrites=true
+redis://:redispass123@cache.example.com:6379/0
+amqp://billing_worker:guest-not-really@mq.example.com:5672/prod
+jdbc:postgresql://db.example.com:5432/app?user=dobrien&password=jdbcPa55&ssl=true
+Server=sql01.example.com;Database=Payroll;User Id=payroll_svc;Password=Pa$$w0rd2026;

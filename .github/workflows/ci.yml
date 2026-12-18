@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build
+      - name: Unit tests
+        run: swift test
+      - name: Accuracy benchmark
+        # Fails if recall on Benchmarks/corpus drops below 90% or anything marked {{keep:…}} gets masked.
+        run: swift run cuttle-bench --min-recall 0.9 --max-fp 0 | tee bench.md
+      - name: Benchmark summary
+        if: always()
+        run: test -f bench.md && cat bench.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: App bundle builds
+        run: ./build.sh --universal

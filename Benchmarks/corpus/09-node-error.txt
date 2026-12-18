@@ -1,0 +1,15 @@
+## Node.js error with axios config
+AxiosError: Request failed with status code 403
+    at settle (C:\Users\{{USER:priya.r}}\projects\crm\node_modules\axios\lib\core\settle.js:19:12)
+    at IncomingMessage.handleStreamEnd (C:\Users\{{USER:priya.r}}\projects\crm\node_modules\axios\lib\adapters\http.js:589:11) {
+  code: '{{keep:ERR_BAD_REQUEST}}',
+  config: {
+    url: 'https://crm.example.com/api/contacts',
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer {{SECRET:sk-test-EXAMPLEKEY0000000000000000abcd}}',
+    },
+    data: '{"contact_name":"{{NAME:li wei}}","work_email":"{{EMAIL:li.wei@example.com}}","mobile_number":"{{PHONE:+65 8123 4567}}"}'
+  }
+}

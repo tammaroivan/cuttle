@@ -93,7 +93,14 @@ struct PanelView: View {
                     .foregroundStyle(.white)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text("Cuttle").font(.system(size: 13, weight: .semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text("Cuttle").font(.system(size: 13, weight: .semibold))
+                    Button(UpdateChecker.currentVersion) { NSWorkspace.shared.open(UpdateChecker.releaseNotes) }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.tertiary)
+                        .help("What's new in this version")
+                }
                 Text(settings.enabled ? model.lastResult : "Paused")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)

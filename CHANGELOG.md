@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.5] - 2026-12-18
+
+### Added
+- The panel header shows the installed version. Click it for that version's release notes.
+
 ## [0.2.4] - 2026-12-18
 
 ### Fixed

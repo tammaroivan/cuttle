@@ -17,6 +17,7 @@ final class UpdateChecker: ObservableObject {
     @Published private(set) var available: Release?
 
     static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    static let releaseNotes = URL(string: "https://github.com/tammaroivan/cuttle/releases/tag/v\(currentVersion)")!
     /// Installed with `brew install --cask`, so updates should go through brew to keep its records right.
     let installedWithHomebrew = ["/opt/homebrew/Caskroom/cuttle", "/usr/local/Caskroom/cuttle"]
         .contains { FileManager.default.fileExists(atPath: $0) }

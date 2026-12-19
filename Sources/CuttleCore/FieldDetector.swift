@@ -225,6 +225,13 @@ public enum FieldDetector {
         "elastic", "rabbitmq", "amqp", "oracle", "sys", "dbo", "neo4j", "minio", "clickhouse",
     ]
 
+    static let articles: Set<String> = ["a", "an", "the", "your", "my", "our", "their", "his", "her", "its", "this", "that", "each", "every", "per"]
+    /// Words that start a sentence, not a value: "token: the one from Settings".
+    static let proseWords: Set<String> = articles.union([
+        "and", "or", "but", "is", "are", "was", "were", "be", "to", "of", "in", "on", "at", "for", "with", "as", "by",
+        "it", "you", "we", "they", "he", "she", "i", "if", "when", "see", "use", "not", "no", "yes", "same",
+    ])
+
     static let placeholders: Set<String> = [
         "null", "none", "nil", "undefined", "true", "false", "n/a", "na", "-", "—", "?", "...", "…", "[]", "{}",
         "redacted", "[redacted]", "<redacted>", "(redacted)", "[filtered]", "filtered", "hidden", "masked", "[masked]",
@@ -299,7 +306,9 @@ public enum FieldDetector {
 
         // MARK: Structures with their own syntax
 
-        static let authRE = PIIDetector.re(#"(?i)(?<![\w-])(?:proxy-)?authorization\\?["']?\s*[:=]\s*\\?["']?(?:(?:bearer|basic|token|digest|negotiate|ntlm|bot|apikey|api-key|aws4-hmac-sha256|hmac|sso-key|key)\s+)?"#)
+        static let authRE = PIIDetector.re(#"(?i)(?<![\w-])(?:proxy-)?authorization\\?["']?\s*[:=]\s*\\?["']?(?:(bearer|basic|token|digest|negotiate|ntlm|bot|apikey|api-key|aws4-hmac-sha256|hmac|sso-key|key)\s+)?"#)
+        /// Schemes whose credential is one token: `Bearer abc` ends at the first space.
+        static let singleTokenSchemes: Set<String> = ["bearer", "basic", "token", "bot", "apikey", "api-key", "sso-key", "key"]
         static let cookieRE = PIIDetector.re(#"(?i)(?<![\w-])(?:set-)?cookies?\\?["']?\s*[:=]\s*\\?["']?"#)
         static let userinfoRE = PIIDetector.re(#"\b[a-zA-Z][a-zA-Z0-9+.\-]{1,20}://([^\s:/?#@"'<>\[\]]*)(?::([^\s/?#@"'<>]*))?@(?=[A-Za-z0-9\[])"#)
         static let curlUserRE = PIIDetector.re(#"(?:^|\s)(?:-u|--user)\s+['"]?([^\s:'"]+):([^\s'"]+)"#)
@@ -315,10 +324,12 @@ public enum FieldDetector {
         static let adoUserRE = PIIDetector.re(#"(?i)(?<![\w])user id\s*=\s*([^;"'\n]+)"#)
 
         func specials() {
-            for re in [Self.authRE, Self.cookieRE] {
-                for m in re.matches(in: text, range: full) {
-                    if let r = valueRun(from: m.range.upperBound) { emit(r, .secret) }
-                }
+            for m in Self.authRE.matches(in: text, range: full) {
+                let scheme = m.range(at: 1).location != NSNotFound ? ns.substring(with: m.range(at: 1)).lowercased() : ""
+                if let r = valueRun(from: m.range.upperBound, oneToken: Self.singleTokenSchemes.contains(scheme)) { emit(r, .secret) }
+            }
+            for m in Self.cookieRE.matches(in: text, range: full) {
+                if let r = valueRun(from: m.range.upperBound) { emit(r, .secret) }
             }
             for m in Self.userinfoRE.matches(in: text, range: full) {
                 let userR = m.range(at: 1), passR = m.range(at: 2)
@@ -341,7 +352,7 @@ public enum FieldDetector {
             }
             for m in Self.homeDirRE.matches(in: text, range: full) {
                 let user = ns.substring(with: m.range(at: 1))
-                if !isGenericAccount(user), !user.hasPrefix("$"), !user.hasPrefix("%"), user != "~" { emit(m.range(at: 1), .user) }
+                if !isGenericAccount(user), !isTrivial(user), !user.hasPrefix("$"), !user.hasPrefix("%"), user != "~" { emit(m.range(at: 1), .user) }
             }
             for m in Self.restPathRE.matches(in: text, range: full) {
                 let id = ns.substring(with: m.range(at: 1))
@@ -387,11 +398,26 @@ public enum FieldDetector {
                     if isPersonContainer(parent) { cls = .kind(.name) } else if !neutralContainers.contains(normalisedKey(parent)) { continue }
                 }
                 let sep = ns.substring(with: m.range(at: 4))
+                if !quoted && sep == ":" && isProse(keyAt: m.range(at: 3)) { continue }
                 guard let r = parseValue(at: m.range.upperBound, equalsStyle: sep == "=", cls: cls) else { continue }
                 let value = ns.substring(with: r)
                 guard !isTrivial(value) else { continue }
+                if !quoted && sep == ":", let first = value.split(separator: " ").first,
+                   FieldDetector.proseWords.contains(first.lowercased()) { continue }   // "password: the one you set"
                 if let kind = resolve(cls, key: key, value: value) { emit(r, kind) }
             }
+        }
+
+        /// "within a session: the same value": a bare `key:` right after an article is a sentence, not a field.
+        func isProse(keyAt r: NSRange) -> Bool {
+            var j = r.location - 1
+            while j >= 0, u[j] == Self.space { j -= 1 }
+            guard j < r.location - 1 else { return false }   // no space before the key
+            let end = j + 1
+            while j >= 0, let s = Unicode.Scalar(u[j]), CharacterSet.letters.contains(s) { j -= 1 }
+            guard end - j - 1 > 0 else { return false }
+            let word = ns.substring(with: NSRange(location: j + 1, length: end - j - 1)).lowercased()
+            return FieldDetector.articles.contains(word)
         }
 
         // MARK: Parent context
@@ -627,12 +653,18 @@ public enum FieldDetector {
 
         /// Raw run until end of line or a closing quote (Authorization, Cookie values).
         /// A trailing `)` is dropped: `(Authorization: Bearer abc)`.
-        func valueRun(from start: Int) -> NSRange? {
-            guard start < u.count, u[start] != Self.lbrace, u[start] != Self.lbracket else { return nil }
+        /// Stops at a tab too: in a pasted table the next cell is something else.
+        func valueRun(from start: Int, oneToken: Bool = false) -> NSRange? {
+            var start = start
+            while start < u.count, u[start] == Self.space { start += 1 }
+            // `Cookie:, X-Api-Key:` lists header names with no value.
+            guard start < u.count, u[start] != Self.lbrace, u[start] != Self.lbracket,
+                  u[start] != Self.comma, u[start] != 59 /* ; */ else { return nil }
             var j = start
             while j < u.count {
                 let ch = u[j]
-                if ch == Self.newline || ch == Self.cr || ch == Self.quote || ch == Self.apos { break }
+                if ch == Self.newline || ch == Self.cr || ch == Self.quote || ch == Self.apos || ch == Self.tab { break }
+                if oneToken && ch == Self.space { break }
                 if ch == Self.backslash, j + 1 < u.count, u[j + 1] == Self.quote { break }
                 j += 1
             }

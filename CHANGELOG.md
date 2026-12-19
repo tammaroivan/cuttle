@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.2] - 2026-12-19
+
+### Fixed
+- The paste banner no longer flickers open and shut when hovered. Its window keeps one size and the banner grows inside it; only the banner itself takes clicks, so the space around it never blocks the app underneath.
+- Fewer false positives in docs, READMEs and UI text:
+  - A capitalised word that the same text also uses in lowercase ("Undo" and "undo", "Field" and "field") is no longer taken for a name.
+  - Common product and tool names (Claude, Jira, Stripe, Zen…) are not taken for names either, and greetings are left out ("Hi Sarah" masks only "Sarah").
+- `word:` in a sentence ("within a session: the same value") is no longer read as a field.
+- `Authorization: Bearer …` masks only the credential instead of the rest of the line, and `Cookie:` with no value masks nothing.
+
+### Added
+- `swift run cuttle-bench --mask FILE` prints what Cuttle would paste for a file, and each replacement.
+
 ## [0.3.1] - 2026-12-19
 
 ### Changed

@@ -87,6 +87,15 @@ func option(_ name: String) -> String? {
     args.removeSubrange(i...(i + 1))
     return v
 }
+// `--mask FILE`: print what the app would paste for FILE (default settings), then each replacement.
+if let maskPath = option("--mask") {
+    guard let text = try? String(contentsOfFile: maskPath, encoding: .utf8) else { fail("Can't read \(maskPath)", code: 2) }
+    let result = Masker(options: { MaskOptions(keepEmailDomain: true) }).mask(text)
+    print(result.text)
+    print("\n--- \(result.items.count) replaced ---")
+    for item in result.items { print("\(item.placeholder)\t\(item.original)") }
+    exit(0)
+}
 let markdownPath = option("--markdown")
 let samplesPath = option("--samples")
 let minRecall = option("--min-recall").flatMap(Double.init)

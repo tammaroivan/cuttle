@@ -229,6 +229,7 @@ public enum PIIDetector {
 
         // 5. Named entities via on-device NLTagger
         let wantNames = kinds.contains(.name), wantOrg = kinds.contains(.org), wantPlace = kinds.contains(.place)
+        let lowercaseWords = wantNames ? Self.lowercaseWords(in: text) : []
         if wantNames || wantOrg || wantPlace {
             let tagger = NLTagger(tagSchemes: [.nameType])
             tagger.string = text
@@ -241,8 +242,10 @@ public enum PIIDetector {
                 case .some(.personalName) where wantNames:
                     // "AUD", "UTC", "NSW": NLTagger sometimes reads a code as a name.
                     if codes.contains(String(text[range])) { return true }
-                    add(r, .name, .nlp)
-                    nameSeeds.append(String(text[range]))
+                    for part in nameParts(r, in: ns, lowercaseWords: lowercaseWords) {
+                        add(part, .name, .nlp)
+                        nameSeeds.append(ns.substring(with: part))
+                    }
                 case .some(.organizationName) where wantOrg:
                     add(r, .org, .nlp)
                 case .some(.placeName) where wantPlace:
@@ -268,6 +271,8 @@ public enum PIIDetector {
                 let words = n.split(whereSeparator: { $0.isWhitespace }).map(String.init)
                 if words.count > 1 { fullNames.insert(n) }
                 for w in words where w.count >= 3 {
+                    // Field seeds are trusted, but "Cuttle" or "Hi" alone still isn't spread through the text.
+                    if keepCase ? Self.isNamedThing(w) : isCommonWord(w, lowercaseWords: lowercaseWords) { continue }
                     if w.first?.isUppercase ?? false { parts.insert(w) }
                     if keepCase {
                         // A field said this is a name, so trust its own spelling too.
@@ -302,6 +307,70 @@ public enum PIIDetector {
     }
 
     // MARK: - Helpers
+
+    /// Product, tool and browser names NLTagger reads as people, mostly in docs and chats about software.
+    static let notPeople: Set<String> = [
+        "claude", "gemini", "copilot", "cursor", "siri", "alexa", "cortana", "llama", "mistral", "ollama", "grok",
+        "jira", "confluence", "trello", "asana", "notion", "figma", "linear", "slack", "zendesk", "intercom", "hubspot",
+        "salesforce", "stripe", "twilio", "shopify", "okta", "vercel", "heroku", "netlify", "sentry", "datadog",
+        "grafana", "kibana", "jenkins", "bitbucket", "docker", "kubernetes", "postgres", "redis", "kafka", "xcode",
+        "firefox", "safari", "chrome", "chromium", "zen", "librewolf", "vivaldi", "brave", "opera", "arc", "edge",
+        "homebrew", "github", "gitlab",
+    ]
+
+    /// Words that open a greeting or sign-off, not part of the name: "Hi Sarah", "Thanks Mark".
+    static let greetings: Set<String> = ["hi", "hey", "hello", "dear", "thanks", "thank", "cheers", "regards", "morning", "evening"]
+
+    /// Every word written in lowercase somewhere in the text, plus its singular/plural.
+    static func lowercaseWords(in text: String) -> Set<String> {
+        var out = Set<String>()
+        for w in text.split(whereSeparator: { !$0.isLetter && $0 != "'" }) where w.count >= 3 && w.first!.isLowercase {
+            let s = String(w)
+            out.insert(s)
+            if s.hasSuffix("s") { out.insert(String(s.dropLast())) } else { out.insert(s + "s") }
+        }
+        return out
+    }
+
+    /// "Undo" where the text also says "undo", a product name, a greeting.
+    static func isCommonWord(_ w: String, lowercaseWords: Set<String>) -> Bool {
+        return lowercaseWords.contains(w.lowercased()) || isNamedThing(w)
+    }
+
+    static func isNamedThing(_ w: String) -> Bool {
+        let l = w.lowercased()
+        return notPeople.contains(l) || greetings.contains(l)
+    }
+
+    /// What's left of an NLTagger name once common words are dropped from its ends, split at tabs and
+    /// line breaks ("DOB<tab>Field" is two table cells). "Hi Sarah" -> "Sarah"; "Quit Cuttle" -> nothing.
+    static func nameParts(_ r: NSRange, in ns: NSString, lowercaseWords: Set<String>) -> [NSRange] {
+        let s = ns.substring(with: r)
+        var parts: [NSRange] = []
+        var offset = 0
+        for line in s.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\t" || $0.isNewline }) {
+            let piece = String(line)
+            defer { offset += (piece as NSString).length + 1 }
+            // Words with their ranges inside the piece.
+            var words: [(String, NSRange)] = []
+            let p = piece as NSString
+            var i = 0
+            while i < p.length {
+                while i < p.length, p.character(at: i) == 32 { i += 1 }
+                let start = i
+                while i < p.length, p.character(at: i) != 32 { i += 1 }
+                if i > start { words.append((p.substring(with: NSRange(location: start, length: i - start)), NSRange(location: start, length: i - start))) }
+            }
+            while let first = words.first, isCommonWord(first.0, lowercaseWords: lowercaseWords) { words.removeFirst() }
+            while let last = words.last, isCommonWord(last.0, lowercaseWords: lowercaseWords) { words.removeLast() }
+            guard let first = words.first, let last = words.last else { continue }
+            // A lone short all-caps word is an acronym: "DOB", "API".
+            if words.count == 1, first.0.count <= 4, first.0 == first.0.uppercased() { continue }
+            let lo = first.1.location, hi = last.1.location + last.1.length
+            parts.append(NSRange(location: r.location + offset + lo, length: hi - lo))
+        }
+        return parts
+    }
 
     public static func resolveOverlaps(_ candidates: [PIIMatch]) -> [PIIMatch] {
         let sorted = candidates.sorted { a, b in

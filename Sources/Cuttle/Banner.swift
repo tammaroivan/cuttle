@@ -6,17 +6,25 @@ import SwiftUI
 /// "3 values masked · Undo". Hovering opens it into the list of what was replaced, each with
 /// "Never mask". It drains in 5 seconds; hovering holds it. Clicking it never takes focus away
 /// from the field the user pasted into.
+///
+/// The panel never changes size: it is a fixed, transparent window big enough for the opened
+/// banner, and the pill grows inside it. Resizing a window under the pointer makes AppKit send
+/// false exit/enter events, which made hover flap.
+///
+/// The panel ignores the mouse everywhere except over the pill, so the transparent part never
+/// swallows a click on the tab bar underneath. Hover comes from the same pointer check rather
+/// than SwiftUI's onHover, which can't fire while the window ignores the mouse.
 @MainActor
 final class Banner {
     static let shared = Banner()
 
     private var panel: BannerPanel?
-    private var hosting: NSHostingView<BannerView>?
     private let state = BannerState()
     private var hideWork: DispatchWorkItem?
+    private var hiding = false
+    private var pointerTimer: Timer?
 
     private init() {
-        state.onHover = { [weak self] inside in self?.hover(inside) }
         state.onUndo = { [weak self] in self?.undo() }
         state.onNeverMask = { [weak self] item in self?.neverMask(item) }
     }
@@ -42,6 +50,7 @@ final class Banner {
         hideWork?.cancel()
         hideWork = nil
         guard let panel, panel.isVisible else { return }
+        hiding = true
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.18
@@ -53,6 +62,9 @@ final class Banner {
                 panel.orderOut(nil)
                 self.state.content = nil
                 self.state.expanded = false
+                self.state.hovering = false
+                self.hiding = false
+                self.stopTracking()
             }
         })
     }
@@ -63,11 +75,12 @@ final class Banner {
         state.expanded = false
         state.duration = duration
         state.hovering = false
+        hiding = false
         start(remaining: duration)
 
         let panel = self.panel ?? makePanel()
         self.panel = panel
-        let target = frame(for: fittingSize())
+        let target = panelFrame()
         if wasVisible && panel.alphaValue > 0 {
             panel.setFrame(target, display: true)
             panel.alphaValue = 1
@@ -84,7 +97,38 @@ final class Banner {
                 panel.animator().setFrame(target, display: true)
             }
         }
-        panel.invalidateShadow()
+        startTracking()
+        DispatchQueue.main.async { [weak self] in self?.pointerMoved() }   // once the pill is laid out
+    }
+
+    // MARK: Pointer
+
+    /// Polls the pointer while the banner is up (a few seconds at a time). Mouse-moved events
+    /// aren't reliable here: Cuttle never takes focus, and its panel is never key.
+    private func startTracking() {
+        guard pointerTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pointerMoved() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        pointerTimer = timer
+    }
+
+    private func stopTracking() {
+        pointerTimer?.invalidate()
+        pointerTimer = nil
+        panel?.ignoresMouseEvents = true
+    }
+
+    /// Takes mouse events only over the pill, and opens or closes it as the pointer comes and goes.
+    private func pointerMoved() {
+        guard let panel, panel.isVisible, state.content != nil, !hiding else { return }
+        let pill = state.pillFrame   // in the hosting view, top-left origin
+        let onScreen = NSRect(x: panel.frame.minX + pill.minX, y: panel.frame.maxY - pill.maxY,
+                              width: pill.width, height: pill.height)
+        let inside = !pill.isEmpty && onScreen.contains(NSEvent.mouseLocation)
+        if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
+        hover(inside)
     }
 
     // MARK: Timer
@@ -105,7 +149,7 @@ final class Banner {
     }
 
     private func hover(_ inside: Bool) {
-        guard state.content != nil, panel?.isVisible == true else { return }
+        guard state.content != nil, panel?.isVisible == true, !hiding, state.hovering != inside else { return }
         state.hovering = inside
         if inside {
             hideWork?.cancel()
@@ -120,18 +164,11 @@ final class Banner {
     }
 
     private func setExpanded(_ expanded: Bool) {
-        guard state.expanded != expanded, let panel else { return }
+        guard state.expanded != expanded else { return }
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
             state.expanded = expanded
         }
-        let target = frame(for: fittingSize())
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = reduceMotion ? 0 : 0.28
-            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
-            panel.animator().setFrame(target, display: true)
-        }
-        panel.invalidateShadow()
     }
 
     // MARK: Actions
@@ -153,10 +190,8 @@ final class Banner {
             hide()
             return
         }
-        state.content = .masked(items: items, place: place)
-        if let panel {
-            panel.setFrame(frame(for: fittingSize()), display: true)
-            panel.invalidateShadow()
+        withAnimation(.easeOut(duration: 0.2)) {
+            state.content = .masked(items: items, place: place)
         }
     }
 
@@ -164,48 +199,37 @@ final class Banner {
 
     private func makePanel() -> BannerPanel {
         let panel = BannerPanel(
-            contentRect: NSRect(x: 0, y: 0, width: BannerView.collapsedWidth, height: BannerView.height),
+            contentRect: NSRect(origin: .zero, size: BannerView.panelSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: true
         )
         panel.level = .statusBar
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = true
+        panel.hasShadow = false   // drawn by the pill, so it follows the pill as it grows
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
         panel.acceptsMouseMovedEvents = true
+        panel.ignoresMouseEvents = true   // until the pointer is over the pill
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         let hosting = NSHostingView(rootView: BannerView(state: state))
-        hosting.sizingOptions = []   // the panel is sized here, from fittingSize
+        hosting.sizingOptions = []   // the panel keeps its fixed size
         panel.contentView = hosting
-        self.hosting = hosting
         return panel
     }
 
-    /// The size the banner needs for the current state. Measured on a fresh, offscreen hosting
-    /// view: the live one only picks up a state change on its next update, so asking it right
-    /// after a change returns the old (collapsed) height and the panel never grows.
-    private func fittingSize() -> NSSize {
-        let probe = BannerState()
-        probe.content = state.content
-        probe.expanded = state.expanded
-        probe.showHint = state.showHint
-        probe.heldRemaining = 0
-        let measure = NSHostingView(rootView: BannerView(state: probe, measuring: true))
-        let width = state.expanded ? BannerView.expandedWidth : BannerView.collapsedWidth
-        return NSSize(width: width, height: max(measure.fittingSize.height.rounded(.up), BannerView.height))
-    }
-
-    /// Centred on the screen with the key window, 6pt under the menu bar or the notch.
-    private func frame(for size: NSSize) -> NSRect {
+    /// Centred on the screen with the key window; the pill's top sits 6pt under the menu bar
+    /// or the notch. The panel reaches `BannerView.shadowPad` past the pill on every side.
+    private func panelFrame() -> NSRect {
         let screen = NSScreen.main ?? NSScreen.screens.first
         let full = screen?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         var top = screen?.visibleFrame.maxY ?? full.maxY - 24
         if #available(macOS 12, *), let inset = screen?.safeAreaInsets.top, inset > 0 {
             top = min(top, full.maxY - inset)   // full-screen apps hide the menu bar but not the notch
         }
-        return NSRect(x: (full.midX - size.width / 2).rounded(), y: (top - 6 - size.height).rounded(),
+        let size = BannerView.panelSize
+        return NSRect(x: (full.midX - size.width / 2).rounded(),
+                      y: (top - 6 + BannerView.shadowPad - size.height).rounded(),
                       width: size.width, height: size.height)
     }
 
@@ -237,7 +261,8 @@ final class BannerState: ObservableObject {
     /// Seconds left when the countdown was paused by hovering; nil while it runs.
     @Published var heldRemaining: TimeInterval?
 
-    var onHover: ((Bool) -> Void)?
+    /// The pill's frame in the hosting view, for hit-testing the pointer.
+    var pillFrame = CGRect.zero
     var onUndo: (() -> Void)?
     var onNeverMask: ((MaskedItem) -> Void)?
 
@@ -253,10 +278,13 @@ struct BannerView: View {
     static let height: CGFloat = 42
     private static let rowHeight: CGFloat = 28
     private static let maxRows = 6
+    /// Room around the pill for its shadow.
+    static let shadowPad: CGFloat = 16
+    /// Tallest the opened banner gets: header, a full scrolling list, and the hint line.
+    private static let maxHeight: CGFloat = height + rowHeight * CGFloat(maxRows) + 6 + 40
+    static let panelSize = NSSize(width: expandedWidth + shadowPad * 2, height: maxHeight + shadowPad * 2)
 
     @ObservedObject var state: BannerState
-    /// Laid out only to read its height: no fill-the-window frame.
-    var measuring = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var cornerRadius: CGFloat { state.expanded ? 18 : Self.height / 2 }
@@ -280,8 +308,15 @@ struct BannerView: View {
         .modifier(BannerBackground(shape: shape))
         .overlay(shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
         .clipShape(shape)
-        .frame(maxWidth: measuring ? nil : .infinity, maxHeight: measuring ? nil : .infinity, alignment: .top)
-        .onHover { state.onHover?($0) }
+        .contentShape(shape)
+        .background(PillShadow(shape: shape))
+        .background(GeometryReader { geo in
+            Color.clear
+                .onAppear { state.pillFrame = geo.frame(in: .global) }
+                .onChange(of: geo.frame(in: .global)) { state.pillFrame = $0 }
+        })
+        .padding(Self.shadowPad)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private func header(title: String, subtitle: String?, symbol: String?, undo: Bool) -> some View {
@@ -356,6 +391,26 @@ struct BannerView: View {
             }
         }
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+    }
+}
+
+/// A soft shadow outside the pill only. A plain `.shadow` on the pill would trace its text and
+/// icons instead: the glass background isn't part of what the shadow is drawn from.
+private struct PillShadow: View {
+    let shape: RoundedRectangle
+
+    var body: some View {
+        shape.fill(Color.black.opacity(0.22))
+            .blur(radius: 8)
+            .offset(y: 3)
+            .mask {
+                ZStack {
+                    Rectangle().padding(-BannerView.shadowPad)
+                    shape.blendMode(.destinationOut)
+                }
+                .compositingGroup()
+            }
+            .allowsHitTesting(false)
     }
 }
 

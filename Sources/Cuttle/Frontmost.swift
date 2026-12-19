@@ -23,11 +23,13 @@ struct FrontmostPlace: Equatable {
 /// What a ⌘V would do right now.
 enum Protection: Equatable {
     case masking
+    /// A browser set to mask all websites (it's in the app list), whatever the tab.
+    case allWebsites
     case notInList
     case unreadable(maskAnyway: Bool)
     case paused(until: Date)
 
-    var masks: Bool { self == .masking || self == .unreadable(maskAnyway: true) }
+    var masks: Bool { self == .masking || self == .allWebsites || self == .unreadable(maskAnyway: true) }
 }
 
 /// Keeps track of the frontmost place for the menu bar icon and the popover header. Updated when apps
@@ -50,9 +52,10 @@ final class FrontmostTracker: ObservableObject {
         case .app:
             return settings.targetApps.contains(place.bundleID) ? .masking : .notInList
         case .site(_, let url):
+            if settings.targetApps.contains(place.bundleID) { return .allWebsites }
             return settings.matchesURL(url) ? .masking : .notInList
         case .unreadableTab:
-            if settings.targetApps.contains(place.bundleID) { return .masking }   // added as an app
+            if settings.targetApps.contains(place.bundleID) { return .allWebsites }
             if settings.urlPatterns.isEmpty { return .notInList }
             // A supported browser whose lookup failed follows the setting; Firefox and co. paste normally.
             let maskAnyway = ContextDetector.isSupportedBrowser(place.bundleID) && settings.maskWhenURLUnknown

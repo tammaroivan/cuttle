@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1] - 2026-12-19
+
+### Changed
+- **Apps & Sites** is split into Apps, Browsers and Websites. Every installed browser is listed with **Listed websites** or **All websites**, and its row says which websites it masks. Browsers that can't report the open site offer **All websites** or **Off**. The popover says "Masked on all websites" for a browser set that way.
+- Chromium-based browsers Cuttle doesn't know by name (such as Helium) are recognised from their AppleScript support, so listed websites work in them too.
+
+### Fixed
+- Hovering the paste banner showed the list of masked values without making the banner taller, so the list spilled out of it.
+
 ## [0.3.0] - 2026-12-18
 
 ### Changed

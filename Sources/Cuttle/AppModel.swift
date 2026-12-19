@@ -205,11 +205,41 @@ final class AppModel: ObservableObject {
         return info
     }
 
-    /// Installed browsers whose tabs Cuttle can't read, for the warning in Settings.
-    var installedUnreadableBrowsers: [String] {
-        ContextDetector.unreadableBrowsers.keys.sorted()
-            .filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+    /// Every installed browser: the known ones plus any app registered to open web links.
+    /// Ones Cuttle can read tabs from come first, then by name.
+    var installedBrowsers: [String] {
+        if let cachedBrowsers { return cachedBrowsers }
+        var ids = Set<String>()
+        if let probe = URL(string: "https://example.com") {
+            for url in NSWorkspace.shared.urlsForApplications(toOpen: probe) where !Self.opensWebPagesOnTheSide(url) {
+                if let id = Bundle(url: url)?.bundleIdentifier { ids.insert(id) }
+            }
+        }
+        for id in ContextDetector.knownBrowsers where NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil {
+            ids.insert(id)
+        }
+        ids.remove(Bundle.main.bundleIdentifier ?? "")
+        let sorted = ids.filter { appInfo($0).icon != nil }.sorted { a, b in
+            let ra = ContextDetector.isSupportedBrowser(a), rb = ContextDetector.isSupportedBrowser(b)
+            if ra != rb { return ra }
+            return appInfo(a).name.localizedCaseInsensitiveCompare(appInfo(b).name) == .orderedAscending
+        }
+        cachedBrowsers = sorted
+        return sorted
     }
+
+    /// Apps that take web links but rank themselves only an "Alternate" viewer of web pages
+    /// (editors and other apps with a built-in preview), not browsers.
+    private static func opensWebPagesOnTheSide(_ app: URL) -> Bool {
+        let types = Bundle(url: app)?.infoDictionary?["CFBundleDocumentTypes"] as? [[String: Any]] ?? []
+        return types.contains { type in
+            (type["LSItemContentTypes"] as? [String] ?? []).contains("public.html")
+                && type["LSHandlerRank"] as? String == "Alternate"
+        }
+    }
+
+    /// Cleared when Settings opens, to pick up browsers installed since.
+    var cachedBrowsers: [String]?
 
     var launchAtLogin: Bool {
         get { SMAppService.mainApp.status == .enabled }

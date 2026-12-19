@@ -120,7 +120,7 @@ The Cuttle icon is solid where a paste would be masked and faded where it wouldn
 ## Settings
 
 - **General**: unmask on copy, restoring the clipboard, when to forget masked values (after an hour, at the end of the day or when Cuttle quits), launch at login, update checks.
-- **Apps & Sites**: everywhere Cuttle masks. **Add** takes a running app, any app from /Applications, or a website.
+- **Apps & Sites**: everywhere Cuttle masks. **Apps** mask every paste. **Browsers** lists each installed browser with **Listed websites** (only the sites under **Websites**) or **All websites**. **Add** takes a running app, any app from /Applications, or a website.
 - **Masking**: names, emails, phones, addresses, birthdays, user IDs, government IDs, payment cards, IP addresses, secrets. Organisations and places are there too, off by default.
 - **Terms**: **Never mask** and **Always mask** lists for your company name, internal hostnames, client names.
 - **Advanced**: understanding code and logs, keeping email domains (`[EMAIL_1]@example.com`), what to do when a tab can't be read, the two shortcuts.
@@ -163,7 +163,7 @@ Benchmarks/corpus      annotated sample logs; Benchmarks/samples has plain copie
 
 - Only ⌘V is intercepted. Edit → Paste, right-click → Paste and drag-and-drop are not.
 - In browsers, each paste waits about 100 ms while the tab URL is looked up.
-- Firefox (and Zen, LibreWolf) can't report the tab URL, so Cuttle can't tell which site you're on, and pastes there go through as-is. Add the browser as an app to mask every paste into it.
+- Firefox (and Zen, LibreWolf) can't report the tab URL, so Cuttle can't tell which site you're on, and pastes there go through as-is. Set the browser to **All websites** to mask every paste into it. Chromium-based browsers work when they keep Chrome's AppleScript support, which most do.
 - If a URL lookup fails in another browser, the paste is masked anyway by default (fail closed). **Advanced → When a tab can't be read** changes this.
 - Undo relies on the target app's own ⌘Z. In apps that group typing and pasting into one undo step it can undo more than the paste.
 - Field masking needs a key. XML tags, CSV columns and some formats are still matched only by value; see the misses in [ACCURACY.md](docs/ACCURACY.md).

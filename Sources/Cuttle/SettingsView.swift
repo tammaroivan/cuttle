@@ -11,6 +11,8 @@ final class SettingsWindow: NSObject {
     private var tabs: NSTabViewController?
 
     func show(_ tab: SettingsTab = .general) {
+        AppModel.shared.cachedBrowsers = nil
+        AppModel.shared.objectWillChange.send()
         let window = self.window ?? makeWindow()
         self.window = window
         tabs?.selectedTabViewItemIndex = SettingsTab.allCases.firstIndex(of: tab) ?? 0
@@ -73,7 +75,7 @@ enum SettingsTab: CaseIterable {
     var height: CGFloat {
         switch self {
         case .general: 420
-        case .places: 440
+        case .places: 560
         case .masking: 560
         case .terms: 520
         case .advanced: 520
@@ -188,62 +190,87 @@ private struct PlacesTab: View {
     var body: some View {
         Form {
             Section {
-                ForEach(installedApps, id: \.self) { id in
+                ForEach(listedApps, id: \.self) { id in
                     let app = model.appInfo(id)
-                    PlaceRow(title: app.name, icon: {
-                        if let icon = app.icon { Image(nsImage: icon).resizable() }
-                    }, onRemove: { settings.removeLine(id, from: \.targetAppsText) })
+                    PlaceRow(title: app.name, icon: { AppIcon(app: app) },
+                             onRemove: { settings.removeLine(id, from: \.targetAppsText) })
                 }
+                if listedApps.isEmpty {
+                    Text("No apps yet").foregroundStyle(.secondary)
+                }
+            } header: {
+                SectionHeader("Apps") { addAppMenu }
+            } footer: {
+                Footnote("Every paste in these apps is masked.")
+            }
+
+            if !model.installedBrowsers.isEmpty {
+                Section {
+                    ForEach(model.installedBrowsers, id: \.self) { id in
+                        BrowserRow(id: id)
+                    }
+                } header: {
+                    Text("Browsers")
+                } footer: {
+                    if model.installedBrowsers.allSatisfy(ContextDetector.isSupportedBrowser) {
+                        Footnote("Listed websites masks only the websites below. All websites masks every paste.")
+                    } else {
+                        Footnote("Listed websites masks only the websites below. Some browsers don't tell Cuttle which site is open, so there it's all websites or off.")
+                    }
+                }
+            }
+
+            Section {
                 ForEach(settings.urlPatterns, id: \.self) { site in
                     PlaceRow(title: site, icon: { IconTile(symbol: "globe", color: .gray) },
                              onRemove: { settings.removeLine(site, from: \.urlPatternsText) })
                 }
-                if !settings.urlPatterns.isEmpty {
-                    ForEach(unreadableBrowsers, id: \.self) { id in
-                        let app = model.appInfo(id)
-                        PlaceRow(title: app.name, warning: "Can't read tabs in this browser", icon: {
-                            if let icon = app.icon { Image(nsImage: icon).resizable() }
-                        }, onRemove: nil)
-                    }
-                }
-                if installedApps.isEmpty && settings.urlPatterns.isEmpty && !addingSite {
-                    Text("Nothing yet. Add an app or a website.").foregroundStyle(.secondary)
+                if settings.urlPatterns.isEmpty && !addingSite {
+                    Text("No websites yet").foregroundStyle(.secondary)
                 }
                 if addingSite {
                     InlineAddRow(prompt: "chatgpt.com", text: $newSite, focused: $siteFieldFocused,
                                  onAdd: addSite, onCancel: { addingSite = false; newSite = "" })
                 }
             } header: {
-                HStack {
-                    Text("Masking is on in")
-                    Spacer()
-                    addMenu
+                SectionHeader("Websites") {
+                    // A menu with only a primary action, so it looks exactly like the Apps "Add".
+                    Menu {
+                    } label: {
+                        Label("Add", systemImage: "plus")
+                    } primaryAction: {
+                        addingSite = true
+                        DispatchQueue.main.async { siteFieldFocused = true }
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .font(.system(size: 12))
                 }
             } footer: {
-                if !settings.urlPatterns.isEmpty, !unreadableBrowsers.isEmpty {
-                    Footnote("Pastes in these browsers go through as-is. To mask every paste in one, add it as an app.")
-                } else {
-                    Footnote("The switch in the menu bar adds or removes the app or site in front.")
-                }
+                Footnote(websitesFootnote)
             }
+
         }
     }
 
-    private var addMenu: some View {
+    private var websitesFootnote: String {
+        let names = model.installedBrowsers
+            .filter { ContextDetector.isSupportedBrowser($0) && !settings.targetApps.contains($0) }
+            .map { model.appInfo($0).name }
+        guard !names.isEmpty else { return "No browser is set to Listed websites." }
+        return "Masked in \(ListFormatter.localizedString(byJoining: names)). Includes subdomains."
+    }
+
+    private var addAppMenu: some View {
         Menu {
-            Menu("Add App") {
-                ForEach(runningApps, id: \.bundleIdentifier) { app in
-                    Button(app.localizedName ?? app.bundleIdentifier ?? "") {
-                        if let id = app.bundleIdentifier { model.addApp(bundleID: id) }
-                    }
+            ForEach(runningApps, id: \.bundleIdentifier) { app in
+                Button(app.localizedName ?? app.bundleIdentifier ?? "") {
+                    if let id = app.bundleIdentifier { model.addApp(bundleID: id) }
                 }
-                if !runningApps.isEmpty { Divider() }
-                Button("Choose from Applications…", action: chooseApp)
             }
-            Button("Add Website…") {
-                addingSite = true
-                DispatchQueue.main.async { siteFieldFocused = true }
-            }
+            if !runningApps.isEmpty { Divider() }
+            Button("Choose from Applications…", action: chooseApp)
         } label: {
             Label("Add", systemImage: "plus")
         }
@@ -253,22 +280,20 @@ private struct PlacesTab: View {
         .font(.system(size: 12))
     }
 
-    /// Apps in the list that aren't installed stay listed (they start working once installed) but aren't shown.
-    private var installedApps: [String] {
-        settings.targetApps.filter { model.appInfo($0).icon != nil }
-    }
-
-    private var unreadableBrowsers: [String] {
-        model.installedUnreadableBrowsers.filter { !settings.targetApps.contains($0) }
+    /// Listed apps that aren't browsers (those are set in the Browsers section). Apps that aren't
+    /// installed stay in the list, since they start working once installed, but aren't shown.
+    private var listedApps: [String] {
+        let browsers = Set(model.installedBrowsers)
+        return settings.targetApps.filter { !browsers.contains($0) && model.appInfo($0).icon != nil }
     }
 
     private var runningApps: [NSRunningApplication] {
-        let listed = Set(settings.targetApps)
+        let hidden = Set(settings.targetApps).union(model.installedBrowsers)
         var seen = Set<String>()
         return NSWorkspace.shared.runningApplications
             .filter { app in
                 guard app.activationPolicy == .regular, let id = app.bundleIdentifier,
-                      id != Bundle.main.bundleIdentifier, !listed.contains(id) else { return false }
+                      id != Bundle.main.bundleIdentifier, !hidden.contains(id) else { return false }
                 return seen.insert(id).inserted
             }
             .sorted { ($0.localizedName ?? "").localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
@@ -528,6 +553,91 @@ private struct KeyCaps: View {
 }
 
 /// A list row with an icon, a name and a remove button. `onRemove: nil` shows no button.
+/// A browser and what Cuttle does with pastes in it: only the listed websites (when it can read the
+/// tab address), all websites (the browser is in the app list) or nothing.
+private struct BrowserRow: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var model: AppModel
+    let id: String
+
+    private enum Mode: Hashable { case sites, everyTab, off }
+
+    private var readable: Bool { ContextDetector.isSupportedBrowser(id) }
+
+    private var mode: Binding<Mode> {
+        Binding(
+            get: {
+                if settings.targetApps.contains(id) { return .everyTab }
+                return readable ? .sites : .off
+            },
+            set: { new in
+                if new == .everyTab { model.addApp(bundleID: id) }
+                else { settings.removeLine(id, from: \.targetAppsText); FrontmostTracker.shared.refresh() }
+            }
+        )
+    }
+
+
+    private var status: String {
+        switch mode.wrappedValue {
+        case .everyTab: return "Every paste is masked"
+        case .off: return "Can't see which site is open"
+        case .sites:
+            let sites = settings.urlPatterns
+            return sites.isEmpty ? "No websites listed yet" : "Only " + sites.joined(separator: ", ")
+        }
+    }
+
+    var body: some View {
+        let app = model.appInfo(id)
+        HStack(spacing: 9) {
+            AppIcon(app: app).frame(width: 22, height: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(app.name).lineLimit(1)
+                Text(status).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            Picker(app.name, selection: mode) {
+                if readable {
+                    Text("Listed websites").tag(Mode.sites)
+                } else {
+                    Text("Off").tag(Mode.off)
+                }
+                Text("All websites").tag(Mode.everyTab)
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+        }
+    }
+}
+
+private struct AppIcon: View {
+    let app: AppModel.AppInfo
+
+    var body: some View {
+        if let icon = app.icon { Image(nsImage: icon).resizable() }
+    }
+}
+
+private struct SectionHeader<Trailing: View>: View {
+    let title: String
+    let trailing: Trailing
+
+    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            trailing
+        }
+    }
+}
+
 private struct PlaceRow<Icon: View>: View {
     let title: String
     var warning: String?

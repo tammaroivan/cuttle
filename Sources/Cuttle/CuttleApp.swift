@@ -64,7 +64,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             let image = CuttleIcon.image(active: protection.masks, dot: UpdateChecker.shared.available != nil)
             button?.image = image
             var description = switch protection {
-            case .masking, .unreadable(true): "Cuttle, masking pastes here"
+            case .masking, .allWebsites, .unreadable(true): "Cuttle, masking pastes here"
             case .notInList, .unreadable(false): "Cuttle, not masking here"
             case .paused: "Cuttle, paused"
             }

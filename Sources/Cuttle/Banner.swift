@@ -183,11 +183,18 @@ final class Banner {
         return panel
     }
 
+    /// The size the banner needs for the current state. Measured on a fresh, offscreen hosting
+    /// view: the live one only picks up a state change on its next update, so asking it right
+    /// after a change returns the old (collapsed) height and the panel never grows.
     private func fittingSize() -> NSSize {
-        hosting?.layoutSubtreeIfNeeded()
-        let size = hosting?.fittingSize ?? .zero
+        let probe = BannerState()
+        probe.content = state.content
+        probe.expanded = state.expanded
+        probe.showHint = state.showHint
+        probe.heldRemaining = 0
+        let measure = NSHostingView(rootView: BannerView(state: probe, measuring: true))
         let width = state.expanded ? BannerView.expandedWidth : BannerView.collapsedWidth
-        return NSSize(width: width, height: max(size.height, BannerView.height))
+        return NSSize(width: width, height: max(measure.fittingSize.height.rounded(.up), BannerView.height))
     }
 
     /// Centred on the screen with the key window, 6pt under the menu bar or the notch.
@@ -248,6 +255,8 @@ struct BannerView: View {
     private static let maxRows = 6
 
     @ObservedObject var state: BannerState
+    /// Laid out only to read its height: no fill-the-window frame.
+    var measuring = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var cornerRadius: CGFloat { state.expanded ? 18 : Self.height / 2 }
@@ -271,7 +280,7 @@ struct BannerView: View {
         .modifier(BannerBackground(shape: shape))
         .overlay(shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
         .clipShape(shape)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: measuring ? nil : .infinity, maxHeight: measuring ? nil : .infinity, alignment: .top)
         .onHover { state.onHover?($0) }
     }
 

@@ -51,6 +51,7 @@ struct PopoverView: View {
         let (dot, status) = Self.status(protection)
         let showSwitch: Bool = {
             if case .paused = protection { return false }
+            if protection == .allWebsites { return false }   // set per browser in Settings
             return place.kind != .unreadableTab
         }()
         return HStack(spacing: 10) {
@@ -101,6 +102,7 @@ struct PopoverView: View {
     static func status(_ protection: Protection) -> (Color, String) {
         switch protection {
         case .masking: return (.green, "Pastes are masked")
+        case .allWebsites: return (.green, "Masked on all websites")
         case .notInList: return (.gray, "Pastes go through as-is")
         case .unreadable(true): return (.orange, "Can't read tab · masking anyway")
         case .unreadable(false): return (.orange, "Can't read tab · not masking")

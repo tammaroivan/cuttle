@@ -32,12 +32,46 @@ enum ContextDetector {
         "io.gitlab.librewolf-community": "LibreWolf",
     ]
 
-    static func isSupportedBrowser(_ bundleID: String) -> Bool { browsers[bundleID] != nil }
+    /// Every browser Cuttle knows by bundle ID, readable or not.
+    static var knownBrowsers: [String] { Array(browsers.keys) + Array(unreadableBrowsers.keys) }
+
+    static func isSupportedBrowser(_ bundleID: String) -> Bool { flavour(of: bundleID) != nil }
+
+    private static let probeLock = NSLock()
+    private static var probed: [String: Flavour?] = [:]
+
+    /// The known browsers, plus any other app whose AppleScript dictionary has Safari's
+    /// "current tab" or Chromium's "active tab" (Chromium forks like Helium keep it).
+    private static func flavour(of bundleID: String) -> Flavour? {
+        if let known = browsers[bundleID] { return known }
+        if unreadableBrowsers[bundleID] != nil || bundleID.isEmpty { return nil }
+        probeLock.lock()
+        defer { probeLock.unlock() }
+        if let cached = probed[bundleID] { return cached }
+        let found = probeScripting(bundleID)
+        probed[bundleID] = found
+        return found
+    }
+
+    /// Only apps registered to open web links are probed: terminals and editors have tabs too.
+    private static func probeScripting(_ bundleID: String) -> Flavour? {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+              let web = URL(string: "https://example.com"),
+              NSWorkspace.shared.urlsForApplications(toOpen: web).contains(where: { Bundle(url: $0)?.bundleIdentifier == bundleID }),
+              let info = Bundle(url: app)?.infoDictionary,
+              info["NSAppleScriptEnabled"] as? Bool == true || info["NSAppleScriptEnabled"] as? String == "YES",
+              let sdefName = info["OSAScriptingDefinition"] as? String else { return nil }
+        let sdef = app.appendingPathComponent("Contents/Resources").appendingPathComponent(sdefName)
+        guard let text = try? String(contentsOf: sdef, encoding: .utf8), text.contains("name=\"URL\"") else { return nil }
+        if text.contains("name=\"active tab\"") { return .chromium }
+        if text.contains("name=\"current tab\"") { return .safari }
+        return nil
+    }
     static func isUnreadableBrowser(_ bundleID: String) -> Bool { unreadableBrowsers[bundleID] != nil }
 
     /// Calls `completion` on the main thread with the front tab's URL, or nil if it can't be read in time.
     static func currentURL(bundleID: String, timeout: TimeInterval = 1.5, completion: @escaping (String?) -> Void) {
-        guard let flavour = browsers[bundleID] else { return completion(nil) }
+        guard let flavour = flavour(of: bundleID) else { return completion(nil) }
         let tab = flavour == .safari ? "current tab" : "active tab"
         let source = "tell application id \"\(bundleID)\" to return URL of \(tab) of front window"
 

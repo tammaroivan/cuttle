@@ -23,3 +23,9 @@ build/
 
 # The benchmark samples are test data; keep them even if a global gitignore drops *.log
 !Benchmarks/samples/*.log
+
+# Name model training data and outputs (training/fetch.sh)
+training/work/
+
+# Un-pseudonymised originals of benchmark sets: kept locally, never committed
+Benchmarks/*-original/

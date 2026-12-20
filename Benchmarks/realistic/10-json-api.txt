@@ -1,0 +1,17 @@
+## JSON API response
+{
+  "data": {
+    "id": "{{any:usr_8f3k2m}}",
+    "type": "user",
+    "attributes": {
+      "fullName": "{{NAME:Gwendolyn Ashby}}",
+      "email": "{{EMAIL:gwen.ashby@example.net}}",
+      "role": "Admin",
+      "timezone": "Europe/Dublin",
+      "lastLoginIp": "{{IP:203.0.113.42}}",
+      "organization": { "name": "{{any:Brightwater Analytics}}", "plan": "Enterprise" },
+      "manager": "{{NAME:Desmond Kerr}}"
+    }
+  },
+  "meta": { "requestId": "req_01HX2Z", "apiVersion": "2024-06-01" }
+}

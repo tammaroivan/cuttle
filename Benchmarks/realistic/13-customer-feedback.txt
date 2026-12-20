@@ -1,0 +1,13 @@
+## Customer feedback summary
+Weekly feedback digest (12 responses)
+
+Themes
+- Export to Excel is the #1 request (5 mentions). {{NAME:Marguerite}} from {{any:Halden & Co}} said they "copy everything into Google Sheets by hand every Friday".
+- Dark mode contrast: two people said the sidebar text is unreadable on the Pro Display XDR.
+- Pricing: {{NAME:Daniel Okonkwo}} asked whether the Team plan includes SSO (it doesn't, Enterprise only).
+
+Quotes
+"Honestly the best invoicing tool we've tried after FreshBooks and Xero." – {{NAME:Sandy Larkin}}, bookkeeper
+"Please let me change the PDF template, the logo is tiny." – {{NAME:Ravi}}
+
+Follow-ups: {{NAME:Hollis}} will reply to everyone who left an email by Wednesday.

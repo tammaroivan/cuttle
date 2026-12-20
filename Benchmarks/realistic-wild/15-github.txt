@@ -1,0 +1,9 @@
+## github openmediavault_openmediavault
+**Describe the solution you'd like**
+Write `sshd_config` with mode `0600`, and default `X11Forwarding` to `no` and `LoginGraceTime` to `60`. Both environment variables stay as overrides for anyone who needs the old values.
+
+**Describe alternatives you've considered**
+A local salt state in `/srv/salt/omv/deploy/ssh/` that runs `chmod 0600` after `configure_sshd_config`, plus the two environment variables. That works, but every installation has to find and repeat it.
+
+**Additional context**
+Drafted with AI assistance. I reproduced the behaviour above on my own system.

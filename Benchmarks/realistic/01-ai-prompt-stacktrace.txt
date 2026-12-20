@@ -1,0 +1,12 @@
+## AI prompt with a stack trace
+hey, can you help me figure out why this crashes? it only happens for some users. here's the log from {{NAME:Robin Achterberg}}'s machine, she sent it over this morning:
+
+2024-11-04 09:12:44.381 ERROR [worker-3] OrderSyncJob failed for account {{ID:ACC-77310482}}
+Traceback (most recent call last):
+  File "/Users/{{USER:rachterberg}}/dev/shopsync/sync/jobs.py", line 212, in run
+    payload = self.client.fetch_orders(since=cursor)
+  File "/Users/{{USER:rachterberg}}/dev/shopsync/sync/client.py", line 88, in fetch_orders
+    raise RateLimited(resp.headers.get("Retry-After"))
+sync.errors.RateLimited: 30
+
+The weird thing is PagerDuty only fired once. We're on Python 3.12, Celery 5.3 and Redis 7. {{NAME:Cliff}} thinks it's the retry decorator, but I already bumped max_retries to 5. Any ideas? I can share the Retool dashboard if that helps.

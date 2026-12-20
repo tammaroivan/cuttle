@@ -1,0 +1,31 @@
+## github PHPOffice_PhpSpreadsheet
+Number formats: don't interpret digits and percent signs in literal text
+
+This is:
+
+- [x] a bugfix
+- [ ] a new feature
+- [ ] refactoring
+- [ ] additional unit tests
+
+Checklist:
+
+- [x] Changes are covered by unit tests
+  - [ ] Changes are covered by existing unit tests
+  - [x] New unit tests have been added
+- [x] Code style is respected
+- [x] Commit message explains **why** the change is made (see https://github.com/erlang/otp/wiki/Writing-good-commit-messages)
+- [x] CHANGELOG.md contains a short summary of the change and a link to the pull request if applicable
+- [ ] Documentation is updated as necessary
+
+### Why is this change needed?
+
+Characters in the literal text of a number format are treated as if they were part of the format. The result looks plausible but the number is wrong:
+
+| Value | Format | Excel | PhpSpreadsheet |
+| --- | --- | --- | --- |
+| 5 | `0.00" (incl. 20% VAT)"` | 5.00 (incl. 20% VAT) | **500.00** (incl. 20% VAT) |
+| 12.5 | `#,##0.00" / 1000 pcs"` | 12.50 / 1000 pcs | 12.50 / **112.50** pcs |
+| 10 | `"Top 10: "0` | Top 10: 10 | Top 1**1**: **0** |
+| 5 | `0" of 100, total"` | 5 of 100, total | **0** of 10 total |
+| 5 | `0.00"*"` | 5.00* | 5.00 |

@@ -1,0 +1,26 @@
+## Support email thread
+From: {{NAME:Margaret Ellison}} <{{EMAIL:m.ellison@example.com}}>
+Sent: Tuesday, 3 March
+To: Support
+Subject: Re: Order 48-2291 arrived damaged
+
+Hi there,
+
+I'm following up on my earlier message. The parcel was delivered to {{ADDRESS:27 Clarendon Street, South Melbourne VIC 3205}} on Friday, and the glass panel was cracked. Your courier, I think his name was {{NAME:Dylan}}, left it at the door without knocking.
+
+Could you please arrange a replacement? I'm happy to send photos. The best number to reach me is {{PHONE:0491 570 158}}, or my husband {{NAME:Robert}} on {{PHONE:0491 570 159}} if I'm at work.
+
+Thanks for your help,
+{{NAME:Margaret}}
+
+---
+
+Hi {{NAME:Margaret}},
+
+Thanks for getting in touch, and sorry the order arrived like that. I've passed this to our warehouse team and {{NAME:Aisha Rahman}} will organise the replacement this week. You don't need to send the broken panel back.
+
+If anything else comes up, reply to this email or call us on {{any:1300 555 010}}.
+
+Kind regards,
+{{NAME:Ben Whitaker}}
+Customer Care

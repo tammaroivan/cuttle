@@ -1,0 +1,9 @@
+## Discord chat
+[19:02] {{USER:frostbyte}}: anyone else getting the 502 on the staging API?
+[19:03] {{USER:sage_dev}}: yeah since the deploy. {{NAME:Sandy}} said the Fly.io machine ran out of memory
+[19:03] {{USER:frostbyte}}: lol of course
+[19:05] {{USER:mkowalczyk}}: I'll bump it to 1GB. who approved the Prisma upgrade btw
+[19:06] {{USER:sage_dev}}: that was {{NAME:Łukasz}}, but he's on holiday till Monday
+[19:06] {{USER:mkowalczyk}}: ok I'll revert then. @{{USER:frostbyte}} can you check the Grafana panel after?
+[19:09] {{USER:frostbyte}}: on it. also Hotjar is still recording on staging, should we turn that off
+[19:10] {{USER:sage_dev}}: yes please. Kill it in Segment too

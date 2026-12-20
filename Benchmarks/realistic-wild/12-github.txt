@@ -1,0 +1,8 @@
+## github bluemothxx_static-php-cli
+feat(ext): add ext-wikidiff2 with libthai and libdatrie
+
+## What does this PR do?
+
+Closes #1320.
+
+Adds static library packages for `libdatrie` and `libthai` and the C++ `ext-wikidiff2` PHP extension for Linux and Darwin:

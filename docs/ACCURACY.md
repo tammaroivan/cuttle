@@ -17,6 +17,9 @@ A value counts as caught only if every character of it is masked.
 to them and they work as a regression test. The *held-out* sample was written afterwards and not tuned
 against; its score is the better guide to how Cuttle does on formats nobody has looked at yet.
 
+This corpus is mostly logs and config. For names in chats, emails, notes and issue threads, see the
+prose and real-world results in [NAME-MODEL.md](NAME-MODEL.md).
+
 | Sample | Values | Value-only | Cuttle | False positives |
 |---|---:|---:|---:|---:|
 | JSON API response | 13 | 4 (31%) | **13 (100%)** | 0 of 5 |
@@ -46,9 +49,9 @@ against; its score is the better guide to how Cuttle does on formats nobody has 
 | `IP` | 9 | 100% | 100% |
 | `PHONE` | 8 | 100% | 100% |
 | `ADDRESS` | 3 | 67% | 100% |
-| `ID` | 3 | 33% | 67% |
+| `ID` | 3 | 67% | 67% |
 | `CARD` | 2 | 100% | 100% |
-| `DOB` | 2 | 50% | 100% |
+| `DOB` | 2 | 0% | 100% |
 
 ### Still missed
 

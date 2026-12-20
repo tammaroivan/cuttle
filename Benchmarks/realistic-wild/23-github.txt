@@ -1,0 +1,6 @@
+## github grobidOrg_grobid
+Keep the text of citation ranges that cannot be expanded
+
+getNumberedLabels returned no label for a range that is too long, descending or not numerical, so the callout text was missing from the TEI: [1-30] was dropped and [2, 5-30] was cut to [2,. Such a range is now kept as one label.
+
+In a list of years after one author, the closing bracket of the last year was written twice: ({{any:Ashby}} et al. 1995, 1998) ended with 1998)).

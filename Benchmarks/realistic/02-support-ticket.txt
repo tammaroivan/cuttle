@@ -1,0 +1,16 @@
+## Support ticket
+Ticket #48213 · Priority: High · Channel: Email
+Requester: {{NAME:Oluwaseun Adeyemi}} <{{EMAIL:seun.adeyemi@example.com}}>
+Assignee: {{NAME:Pearl Whitcombe}}
+
+Hi there,
+
+I was charged twice for my Basecamp-style workspace plan on 3 November. The second charge shows as "PENDING – Halcyon Software" on my card statement. My card ends in {{any:4421}} and the billing address is {{ADDRESS:27 Larkspur Avenue, Brunswick VIC 3056}}.
+
+Could you refund the duplicate? You can reach me on {{PHONE:+61 491 570 156}} after 5pm.
+
+Thanks,
+{{NAME:Seun}}
+
+---
+Internal note ({{NAME:Pearl}}): confirmed duplicate in Chargebee, refund issued. Escalated to Billing so the webhook retry doesn't fire again.

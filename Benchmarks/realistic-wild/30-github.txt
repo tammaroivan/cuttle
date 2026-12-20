@@ -1,0 +1,2 @@
+## github storytold_artcraft-services
+The wait is now `once(res, 'drain', { signal: controller.signal })`. The controller aborts on client `close` or on the five-minute timeout, and `once` also rejects if the response emits `error`, so the loop exits and the upstream body is cancelled. The latest commit (e8be0d825) also keeps that deadline active until the response has fully flushed.

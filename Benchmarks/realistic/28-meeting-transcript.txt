@@ -1,0 +1,8 @@
+## Meeting transcript
+[00:00:04] {{NAME:Winifred Osei}}: Okay, I think everyone's here. {{NAME:Bastian}}, can you start with the migration status?
+[00:00:11] {{NAME:Bastian Krüger}}: Sure. We moved 80% of tenants to the new cluster over the weekend. The remaining ones are the big accounts, like {{any:Fairhaven Health}}, and we want to do those during their maintenance window.
+[00:00:29] {{NAME:Winifred Osei}}: When is that?
+[00:00:31] {{NAME:Bastian Krüger}}: Sunday 2am their time. {{NAME:Noor}} is on call.
+[00:00:36] {{NAME:Noor Haddad}}: Yeah, I've got the runbook. One concern: the Snowflake export job still points at the old cluster.
+[00:00:44] {{NAME:Winifred Osei}}: Can you open a ticket and assign it to {{NAME:Gideon}}? He owns the data pipelines.
+[00:00:49] {{NAME:Noor Haddad}}: Will do.

@@ -1,0 +1,14 @@
+## Product announcement, no PII
+Introducing Canvas Sync for Teams
+
+Today we're launching Canvas Sync, the fastest way to keep your design files in step across Sketch, Penpot and Affinity Designer. Changes appear on every teammate's screen in under a second, even on hotel Wi-Fi.
+
+What's new
+- Live Cursors: see who's editing which artboard
+- Branch & Merge: experiment without breaking the main file
+- Version History: restore any save from the last 90 days
+- Works with Linear, Height and Shortcut for linking frames to tickets
+
+Pricing starts at $8 per editor per month. Viewers are free. Existing Pro customers get Canvas Sync at no extra cost until January.
+
+Available now on macOS, Windows and in the browser. Download it from the Mac App Store or our website.

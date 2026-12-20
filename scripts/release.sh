@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 export SIGN_ID="${SIGN_ID:-Cuttle Self-Signed}"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
 APP=build/Cuttle.app
-ZIP="build/Cuttle-$VERSION.zip"
+ZIP="${ZIP:-build/Cuttle-$VERSION.zip}"   # nightly.yml names its own
 
 swift test
 ./build.sh --universal

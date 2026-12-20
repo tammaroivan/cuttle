@@ -1,0 +1,8 @@
+## github qwxtan_Capso
+Thanks for confirming, and no worries at all! Knowing it's usually once and sometimes twice helps. To track it down I still need a bit more about your setup:
+
+1. How many displays do you have connected, and which one is the pointer on when you press Escape?
+2. Which app is in front when you press the shortcut? Does it also happen with Finder in front?
+3. Does it happen with Capture Area too, or only with Capture Window?
+
+Thanks!

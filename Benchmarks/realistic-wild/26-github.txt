@@ -1,0 +1,19 @@
+## github Clash-Projects_LastWave-Native
+### Verification
+Ran:
+```
+./gradlew :app:testDebugUnitTest \
+  --tests "com.lastwave.app.data.playlist.LikedSongsManagerTest" \
+  --tests "com.lastwave.app.data.playlist.TrackLikeControllerTest" \
+  --tests "com.lastwave.app.ui.player.LikeToggleFeedbackTest" \
+  --no-daemon
+```
+Result: `BUILD SUCCESSFUL in 4m 3s` (75 actionable tasks: 41 executed, 34 up-to-date).
+- `LikedSongsManagerTest`: 7 tests, 0 failures, 0 errors, 0 skipped.
+- `TrackLikeControllerTest`: 2 tests, 0 failures, 0 errors, 0 skipped.
+- `LikeToggleFeedbackTest`: 4 tests, 0 failures, 0 errors, 0 skipped.
+
+Not verified on a physical device. Full APK build was skipped to keep disk usage low.
+
+---
+<sup><a href="https://app.blacksmith.sh/Clash-Projects/codesmith/LastWave-Native/pr/1083?autoLogin=true&ref=codesmith_pr_footer">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>

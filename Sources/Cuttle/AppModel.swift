@@ -2,6 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import os
 import CuttleCore
+import NaturalLanguage
 import ServiceManagement
 
 /// "1 value", "3 values"
@@ -13,7 +14,42 @@ final class AppModel: ObservableObject {
 
     let settings = AppSettings.shared
     let vault = Vault()
-    lazy var masker = Masker(vault: vault) { [settings] in settings.maskOptions }
+    /// The on-device name model (macOS 14+; about 1.5 MB, on top of the BERT embedding macOS ships),
+    /// run when text is copied so ⌘V doesn't wait for it. Nil, or nil answers, mean NLTagger does names.
+    let entities: EntityCache? = AppModel.loadNameModel()
+    lazy var masker = Masker(vault: vault) { [settings, entities] in
+        var options = settings.maskOptions
+        options.detector.entityFinder = entities
+        return options
+    }
+
+    private static func loadNameModel() -> EntityCache? {
+        DispatchQueue.global(qos: .utility).async { PIIDetector.warmUp() }
+        guard #available(macOS 14, *),
+              let url = Bundle.main.url(forResource: "NameTagger", withExtension: "mlmodelc") else { return nil }
+        return EntityCache(loading: {
+            do {
+                let model = try NameModel(contentsOf: url)
+                // Loading the embedding takes ~200 ms: do it now, not on the first paste.
+                if model.warmUp() {
+                    Logger.cuttle.info("Name model ready")
+                } else if let embedding = NLContextualEmbedding(script: .latin), !embedding.hasAvailableAssets {
+                    // The model sits on macOS's multilingual BERT embedding. Most Macs have it; if this one
+                    // doesn't, macOS downloads it in the background and NLTagger finds names until then.
+                    Logger.cuttle.info("Name model waiting for the BERT embedding download; using NLTagger meanwhile")
+                    embedding.requestAssets { result, _ in
+                        if result == .available, model.warmUp() { Logger.cuttle.info("Name model ready (embedding downloaded)") }
+                    }
+                } else {
+                    Logger.cuttle.info("Name model can't run; using NLTagger")
+                }
+                return model
+            } catch {
+                Logger.cuttle.error("Name model failed to load: \(error.localizedDescription, privacy: .public)")
+                return nil
+            }
+        })
+    }
 
     /// The ⌘V tap is running, which means Accessibility access is granted.
     @Published var tapActive = false
@@ -100,6 +136,7 @@ final class AppModel: ObservableObject {
         case .hour: now.addingTimeInterval(60 * 60)
         case .untilTomorrow: Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))
         }
+        entities?.clear()
     }
 
     func resume() {
@@ -126,6 +163,8 @@ final class AppModel: ObservableObject {
         }
         guard due else { return }
         vault.reset()
+        entities?.clear()
+        PasteInterceptor.shared.forgetLastPaste()
         vaultStarted = nil
         vaultLastUsed = nil
     }

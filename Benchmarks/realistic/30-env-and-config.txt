@@ -1,0 +1,13 @@
+## .env file shared in a prompt
+why does my app say "invalid audience"? here's my .env (dev only)
+
+NODE_ENV=development
+DATABASE_URL=postgres://app:{{SECRET:s3cr3t-Dev-Pass}}@localhost:5432/orbit_dev
+AUTH0_DOMAIN=orbit-dev.eu.auth0.com
+AUTH0_CLIENT_ID={{any:Qm8vX2pLr4TnW1zY6sHcA0bE}}
+AUTH0_AUDIENCE=https://api.orbit.dev
+SENTRY_DSN=https://{{SECRET:4f1e2d3c4b5a69788796a5b4c3d2e1f0}}@o12345.ingest.sentry.io/678901
+ADMIN_EMAIL={{EMAIL:noemi.castellano@example.io}}
+FEATURE_FLAGS=new_checkout,dark_mode
+
+the API is an Express app behind Caddy. {{NAME:Noemi}} set up the Auth0 tenant, I just copied the values

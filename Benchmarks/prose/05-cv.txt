@@ -1,0 +1,19 @@
+## CV excerpt
+{{NAME:Eleanor Vance}}
+{{ADDRESS:18 Hargrave Road, Leichhardt NSW 2040}} · {{PHONE:+61 491 570 313}} · {{EMAIL:eleanor.vance@example.com}} · linkedin.com/in/{{USER:eleanorvance}}
+
+Senior Product Designer
+
+Experience
+Atlassian, Sydney — Senior Product Designer, 2021–present
+Led the redesign of the Jira issue view used by over 10 million people. Worked closely with engineering on Confluence page templates and accessibility.
+
+Canva, Sydney — Product Designer, 2018–2021
+Owned the onboarding flow for Canva Pro. Partnered with {{NAME:Marcus Hale}} on the first design system audit.
+
+Education
+Bachelor of Design, University of Technology Sydney, 2017
+
+Referees
+{{NAME:Dr Imogen Clarke}}, Head of Design, Atlassian — {{EMAIL:iclarke@example.com}}
+Available on request: {{NAME:Marcus Hale}}

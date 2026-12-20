@@ -1,0 +1,21 @@
+## enron
+Interconnection activities are scheduled to occur the evening of July 14, 
+2001 starting from 7:00 p.m.(CT) and completing around 11:00 p.m. (CT). 
+Application testing activities will begin at 11:00 p.m. (CT) once all network 
+testing has completed.
+
+If you have any further questions, please contact {{NAME:Gil Arredondo}} at 
+{{PHONE:713-555-0119}} for more information.
+
+                            
+SCHEDULED SYSTEM OUTAGES: 
+
+ARDMORE DATA CENTER - FACILITY OPERATIONS: No Scheduled Outages.
+
+AZURIX: No Scheduled Outages.
+
+EB34 DATA CENTER - FACILITY OPERATIONS: No Scheduled Outages.
+
+EDI SERVER: No Scheduled Outages.
+
+ENRON CENTER SOUTH DATA CENTER - FACILITY OPERATIONS: No Scheduled Outages

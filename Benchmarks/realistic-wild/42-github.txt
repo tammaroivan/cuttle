@@ -1,0 +1,29 @@
+## github chamilo_chamilo-lms
+CI: Run the file storage tests with S3 (SeaweedFS)
+
+### Problem
+
+The PHPUnit tests only use the local storage. This hid several bugs that happen when the files are in S3: #10032, #10033, #10036, #10037.
+
+### Proposal
+
+Add a CI job that runs the tests related to file storage with the resource files in S3, using [SeaweedFS](https://github.com/seaweedfs/seaweedfs) as the server. It is open source (Apache 2.0), maintained, and starts with its bucket in one command. The setup is described in #10041.
+
+Tests to start with:
+
+- `CDocumentApiTest`
+- `SpecialDocumentExportHelperTest`
+- `CourseCopyAttachmentsTest` (added by #10040)
+- `CourseMaintenanceStorageTest` and `ResourceNodeLocalPathTest` (added by #10043)
+
+### Before adding it
+
+The job would fail until these fixes are merged:
+
+- [ ] #10034: range requests (seeking in a video)
+- [ ] #10035: replacing a document
+- [ ] #10038: ZIP downloads
+- [ ] #10040: files attached to announcements and events, when copying a course
+- [ ] #10043: documents in course copies and exports
+
+I can propose the PR once these are merged.

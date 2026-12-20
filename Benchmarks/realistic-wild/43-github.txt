@@ -1,0 +1,43 @@
+## github thaw-app_Thaw
+Why this touches 33 files (+1271 / -181 lines):
+- ~600 inserted lines are unit tests across 7 test files (`BarGeometryTests`, `DrawnItemFrameTests`, `DrawnOnlyItemsTests`, `OverflowObservationMemoTests`, `ClickSafetyTests`, `MenuBarItemCropBoundsTests`, `AXCropRulesTests`).
+- `DrawnOnlyOwnerLedger` is extracted into its own file (`DrawnOnlyOwnerLedger.swift`) to keep `DrawnOnlyItems.swift` modular.
+- 8 files are 1-line pass-through updates preserving `MenuBarItem.isFoldedBehindNativeOverflow` across existing item reconstruction/copy sites.
+
+## Linked issue (required)
+
+Closes: N/A
+
+## PR Type
+
+- [x] Bug fix
+- [ ] CI/CD
+- [ ] Documentation
+- [ ] Feature
+- [ ] Enhancement
+- [ ] Performance improvement
+- [ ] Refactor
+- [ ] Test addition or update
+- [ ] Other (please describe)
+
+## Area
+
+- [x] menubar
+- [ ] thawbar
+- [x] layout
+- [ ] appearance
+- [ ] settings
+- [ ] onboarding
+- [ ] permissions
+- [ ] profiles
+- [ ] hotkeys
+- [ ] updates
+- [x] punkto
+- [ ] ops
+
+## Does this PR introduce a breaking change?
+
+- [ ] Yes
+- [x] No
+
+## What is the new behavior?

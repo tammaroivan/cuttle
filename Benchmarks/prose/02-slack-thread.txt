@@ -1,0 +1,15 @@
+## Team chat thread
+{{NAME:Will Turner}}  9:14 AM
+morning all. the Jira board for the checkout redesign is a mess, can someone tidy it before standup? I'll take the Linear migration tickets
+{{NAME:Grace Kim}}  9:16 AM
+on it. {{NAME:Will}}, did you see the Figma comments from {{NAME:Hannah}}? she wants the empty state to say "Nothing here yet" instead of "No results"
+{{NAME:Will Turner}}  9:17 AM
+yep, will update. also Stripe webhooks are failing again in staging, Sentry has about 40 events since midnight
+{{NAME:Mark Feldman}}  9:21 AM
+that's on me, I rotated the signing secret last night and forgot to update Vercel. fixing now
+{{NAME:Grace Kim}}  9:22 AM
+thanks {{NAME:Mark}}. reminder that {{NAME:April}} is out until Monday, so ping {{NAME:Theo}} for anything design related
+{{NAME:Hannah Okoro}}  9:30 AM
+I can review the Notion doc after lunch. Is Claude or ChatGPT better for drafting the release notes? Docker image is still building btw
+{{NAME:Will Turner}}  9:31 AM
+whatever you prefer, just don't paste customer data in there 😅 Click Retry if the build hangs

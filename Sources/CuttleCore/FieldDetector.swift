@@ -238,6 +238,18 @@ public enum FieldDetector {
         "<hidden>", "omitted", "[omitted]", "removed", "[removed]", "<nil>", "nan", "0",
     ]
 
+    /// A member access in code: "req.headers[", "getenv(", "process.env.API_KEY", "self.config.token".
+    private static let codeExpressionRE = PIIDetector.re(
+        #"^(?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*[\[(]|(?:process\.env|os\.environ|self|this|config|settings|env)(?:\.[A-Za-z_$][\w$]*)+)$"#)
+
+    /// `customerName: inv.customerName`: the value is code reading a property named like the key.
+    static func echoesKey(_ value: String, key: String) -> Bool {
+        guard key.count >= 3, value.allSatisfy({ $0.isLetter || $0.isNumber || "._$".contains($0) }),
+              let last = value.split(separator: ".").last, value.contains(".") else { return false }
+        // "contact_name: acct.contactName" echoes its key as much as "name: user.name" does.
+        func norm<S: StringProtocol>(_ s: S) -> String { s.lowercased().replacingOccurrences(of: "_", with: "") }
+        return norm(last) == norm(key)
+    }
     private static let tokenOnlyRE = PIIDetector.re("^" + Vault.tokenPattern + "$")
     private static let emailOnlyRE = PIIDetector.re("^" + PIIDetector.emailPattern + "$")
 
@@ -248,9 +260,10 @@ public enum FieldDetector {
     static func isTrivial(_ v: String) -> Bool {
         let s = v.trimmingCharacters(in: .whitespaces)
         if s.isEmpty || placeholders.contains(s.lowercased()) { return true }
-        if s.allSatisfy({ $0 == "*" || $0 == "•" || $0 == "x" || $0 == "X" || $0 == "#" }) { return true }
+        if s.allSatisfy({ "*•xX#_.".contains($0) }) { return true }   // "****", "________" (a blank form line)
         if s.hasPrefix("${") || s.hasPrefix("{{") || (s.hasPrefix("<") && s.hasSuffix(">")) { return true }
         if s.hasPrefix("$"), s.dropFirst().allSatisfy({ $0.isUppercase || $0 == "_" || $0.isNumber }) { return true }
+        if matches(codeExpressionRE, s) { return true }   // `sig = req.headers[...]`, `key = process.env.KEY`
         return matches(tokenOnlyRE, s)   // already masked
     }
 
@@ -401,7 +414,7 @@ public enum FieldDetector {
                 if !quoted && sep == ":" && isProse(keyAt: m.range(at: 3)) { continue }
                 guard let r = parseValue(at: m.range.upperBound, equalsStyle: sep == "=", cls: cls) else { continue }
                 let value = ns.substring(with: r)
-                guard !isTrivial(value) else { continue }
+                guard !isTrivial(value), !echoesKey(value, key: key) else { continue }
                 if !quoted && sep == ":", let first = value.split(separator: " ").first,
                    FieldDetector.proseWords.contains(first.lowercased()) { continue }   // "password: the one you set"
                 if let kind = resolve(cls, key: key, value: value) { emit(r, kind) }

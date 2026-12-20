@@ -1,0 +1,36 @@
+## github Sketchware-Pro_Sketchware-Pro
+I can't build AAB
+
+### Describe the bug
+
+When I try to build unsigned AAB, error message appeared but this is only happening with Sketchware 7.1.0v nightly version. I forgot to copy the error message. Api 35+ edge to edge problem has forced me to use Sketchware nightly version
+
+### To Reproduce
+
+.
+
+### Expected behavior
+
+.
+
+### Screens
+
+hots
+
+_No response_
+
+### Device
+
+IQOO
+
+### OS
+
+Android 16
+
+### Sketchware Pro version
+
+Sketchware 7.1.0 nightly
+
+### Additional context
+
+_No response_

@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Name model.** On macOS 14 and later, names in prose are found by a small on-device model (1.5 MB, built on the language model that ships with macOS) instead of Apple's `NLTagger`. On everyday chats, emails, notes and real issue threads it catches 90–95% of values, up from about 62%, with fewer wrong masks. Text is read when it's copied, so pasting stays instant. See [docs/NAME-MODEL.md](docs/NAME-MODEL.md).
+- `@handles`, and the speakers in pasted chats and review threads (`[19:03] sage_dev:`, `**ana-petrova** replied`), are masked as usernames.
+- Nightly builds: pre-releases tagged `nightly-…`, published on demand with `scripts/nightly.sh` or from the Actions tab, for trying changes before a release. Settings shows "nightly" and the build date next to the version.
+- Record numbers with a letter prefix (`MRN-00482913`, `EMP204518`) are masked as IDs. Invoice, order and serial numbers aren't.
+
+### Fixed
+- A first name used in an email address (`sarah.connor@…`) no longer stops the same name being masked elsewhere in the text.
+- Fewer false positives: dates in ISO form aren't read as phone numbers, networks like `192.168.56.0` aren't IPs, everyday words the dictionary doesn't list as names ("Grantor", "Notary") aren't names, and code such as `process.env.KEY` or `inv.customerName` isn't a secret or a name.
+
 ## [0.3.3] - 2026-12-21
 
 ### Changed

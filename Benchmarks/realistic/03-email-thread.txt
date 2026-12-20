@@ -1,0 +1,25 @@
+## Email thread with signatures
+From: {{NAME:Søren Kvist}} <{{EMAIL:soren.kvist@example.org}}>
+To: {{NAME:Priyanka Iyer}} <{{EMAIL:p.iyer@example.org}}>
+Cc: {{NAME:Dale Hutchins}}
+Subject: Re: Q1 roadmap review
+
+Hi {{NAME:Priyanka}},
+
+Thanks for sending the deck. Two things before Thursday:
+
+1. The Onboarding v2 numbers on slide 6 look off – I think they include the internal test accounts.
+2. Can we move the Payments section after Search? {{NAME:Dale}} wants to present Search first since the Algolia contract renews in March.
+
+I'll be in the Copenhagen office all week, so a Zoom works better than the Atrium room.
+
+Best,
+{{NAME:Søren}}
+
+--
+{{NAME:Søren Kvist}}
+Director of Product, Northwind Labs
+{{PHONE:+45 20 55 81 34}}
+
+> On 12 Jan, {{NAME:Priyanka Iyer}} wrote:
+> Attached is the draft. Let me know what you think!

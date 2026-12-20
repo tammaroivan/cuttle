@@ -1,0 +1,18 @@
+## Insurance claim form
+CLAIM FORM – HOME CONTENTS
+
+Policy number: {{ID:HC-88213047}}
+Policyholder: {{NAME:Aurelio Santangelo}}
+Date of birth: {{DOB:03/09/1985}}
+Address of insured property: {{ADDRESS:12 Banksia Crescent, Mount Lawley WA 6050}}
+Contact phone: {{PHONE:0491 570 110}}
+Email: {{EMAIL:aurelio.s@example.com.au}}
+
+Date of loss: 28/05/2024
+Type of loss: Water damage (burst pipe in laundry)
+
+Describe what happened:
+Came home from work and found water through the laundry and hallway. Plumber ({{any:Coastal Plumbing}}, attended by {{NAME:Jarrah}}) said a flexi hose failed. Damaged items: Miele washing machine, rug, two IKEA bookcases.
+
+Was anyone else present? My neighbour {{NAME:Constance Bell}} helped move furniture.
+Declaration: I declare the information above is true and correct.

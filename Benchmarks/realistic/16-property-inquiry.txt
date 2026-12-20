@@ -1,0 +1,17 @@
+## Property inquiry
+Subject: Inquiry about 3-bedroom unit on Marlowe Street
+
+Hello,
+
+My partner {{NAME:Grant}} and I are interested in the apartment listed on Domain last week. We currently rent at {{ADDRESS:9/14 Clement Street, Fitzroy VIC 3065}} and our lease ends in August.
+
+A few questions:
+- Is the parking space included or extra?
+- Are pets allowed? We have a small dog (a Cavoodle named Biscuit).
+- Could we inspect on Saturday morning?
+
+Our references are our current property manager, {{NAME:Lorraine Petrakis}} at {{any:Barry Plant}}, and my employer.
+
+Kind regards,
+{{NAME:Delphine Achebe}}
+{{PHONE:0491 570 157}}

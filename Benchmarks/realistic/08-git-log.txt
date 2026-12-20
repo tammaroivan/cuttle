@@ -1,0 +1,17 @@
+## git log
+commit 4f9c2e1b7a0d83e5c6f1a2b3c4d5e6f708192a3b
+Author: {{NAME:Marisol Echeverría}} <{{EMAIL:marisol@example.dev}}>
+Date:   Thu Mar 7 16:44:02 2024 +0100
+
+    Fix race in ImageCache eviction
+
+    The LRU list was mutated from two queues. Move all access onto the
+    cache's serial queue. Reported by {{NAME:Theodore Whitlock}}.
+
+commit 0b1d2c3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c
+Author: {{NAME:Kwame Mensah}} <{{EMAIL:kwame.mensah@example.dev}}>
+Date:   Wed Mar 6 11:20:15 2024 +0000
+
+    Bump Alamofire to 5.9 and SnapKit to 5.7
+
+    Co-authored-by: {{NAME:Marisol Echeverría}} <{{EMAIL:marisol@example.dev}}>

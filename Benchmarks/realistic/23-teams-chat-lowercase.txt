@@ -1,0 +1,8 @@
+## Teams chat, casual
+{{NAME:robin}}: is the demo still at 3?
+{{NAME:dale}}: yep. {{NAME:sandy}} is dialing in from the airport so might be patchy
+{{NAME:robin}}: ok. can someone share the Loom from yesterday, i missed it
+{{NAME:pearl}}: here you go, also the Miro board is updated
+{{NAME:dale}}: thx {{NAME:pearl}}. fyi {{NAME:cliff}} said the client wants Okta SSO in phase 1 now
+{{NAME:robin}}: ugh. ok will tell {{NAME:sage}} to re-estimate
+{{NAME:sandy}}: boarding now, back online in 2h ✈️

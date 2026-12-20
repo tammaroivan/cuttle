@@ -1,0 +1,15 @@
+## github libretime_libretime
+- `ruby -c Vagrantfile` → Syntax OK;
+- both referenced boxes exist on Vagrant Cloud (`debian/bookworm64`, `bento/debian-12`);
+- no provision-script changes are involved — the boot path is byte-identical to the bullseye machine except the box names;
+- the network-range failure and its fix were observed live on VirtualBox 7 (error before, clean `Clearing any previously set network interfaces` → import → provision after).
+
+Reviewer smoke test: `vagrant up bookworm && vagrant ssh bookworm -c 'lsb_release -a'` → Debian 12, then the usual http://localhost:8080 web setup.
+
+### Known limitation (pre-existing, affects all three machines)
+
+Removed from this PR's concerns by commit 2; hosts that deliberately use a custom `networks.conf` are unaffected either way, since 192.168.56.0/21 is always allowed.
+
+### Not in this PR
+
+`focal` reached end of standard support in 2025; removing it (or replacing it with a supported Ubuntu) seems right but is an opinion worth its own change, so this PR only adds.

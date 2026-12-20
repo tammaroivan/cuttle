@@ -1,0 +1,6 @@
+## github serveroshq_panel
+- [x] It's one focused change, ideally under 500 lines.
+- [x] I added or updated tests.
+- [ ] I've read every line, including anything an AI tool wrote, and I can explain it ([AI_POLICY.md](https://github.com/serveroshq/panel/blob/main/.github/AI_POLICY.md)).
+- [x] If AI wrote a large part of this, I've said so above.
+- [x] No secrets, keys or private data are in the diff.

@@ -1,0 +1,4 @@
+## News paragraph with public figures
+The European Commission on Tuesday opened a formal investigation into the cloud licensing practices of three major vendors. Competition chief {{any:Margrethe Vestager}} said the probe would examine whether bundling discourages customers from switching providers. Shares of the companies fell slightly in Frankfurt trading.
+
+Industry groups including CISPE welcomed the move. "Customers have been locked in for too long," said a spokesperson, who asked not to be named. Analysts at Gartner expect the case to take at least 18 months.

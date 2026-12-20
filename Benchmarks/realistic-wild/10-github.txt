@@ -1,0 +1,44 @@
+## github CollapseLauncher_Collapse
+```text
+Physical DiskRead events from Collapse: 5,594
+Bytes read: 764.75 MiB
+Average throughput: 382.375 MiB/s
+DiskWrite events: 0
+Target files: only the affected WebM file
+```
+
+### Related Issues
+
+#885, #452, #572
+
+These issues concern background loading, stuttering, or media-format compatibility, but none describe this repeated high-throughput disk-read loop.
+
+### Screenshot(s)
+
+The behavior is an I/O loop rather than a visual-layout problem. The process-counter and ETW measurements are included above.
+
+### Additional Information
+
+#### Isolated MediaPlayer reproduction
+
+The behavior was reproduced outside Collapse with a minimal native C++/WinRT probe containing only:
+
+- `Windows.Media.Playback.MediaPlayer`
+- `IsVideoFrameServerEnabled=true`
+- `IsLoopingEnabled=true`
+- A BGRA Direct3D surface
+- `CopyFrameToVideoSurface` from `VideoFrameAvailable`
+
+With the original Profile 1 GBR 4:4:4 file:
+
+```text
+Test duration: 6.00048 seconds
+Bytes read: 2,331.25 MiB
+Average throughput: 388.511 MiB/s
+VideoFrameAvailable callbacks: 0
+CopyFrameToVideoSurface errors: 0
+MediaFailed events: 0
+Playback position: always 0
+```
+
+This reproduces Collapse's disk behavior without any other Collapse code.

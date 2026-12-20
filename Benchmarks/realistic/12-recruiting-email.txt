@@ -1,0 +1,13 @@
+## Recruiting email
+Hi {{NAME:Tobias}},
+
+I'm {{NAME:Claudette Moreau}}, a recruiter at Lumenfield. I came across your talk on Kotlin Multiplatform at Droidcon Berlin and thought you'd be a great fit for our Staff Mobile Engineer role.
+
+The team is led by {{NAME:Benedikt Strauss}} (ex-Zalando) and works on our offline-first field app. We use Compose, SQLDelight and Ktor, and we're fully remote within the EU.
+
+Would you be open to a 20-minute chat next week? You can grab a slot on my Calendly or just reply here.
+
+Best regards,
+{{NAME:Claudette}}
+{{NAME:Claudette Moreau}} | Talent Partner | Lumenfield
+{{PHONE:+33 6 39 98 12 34}} · {{EMAIL:claudette.moreau@example.fr}}

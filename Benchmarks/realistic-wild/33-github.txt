@@ -1,0 +1,41 @@
+## github evcc-io_evcc
+Skoda no connection to car, it has worked for month
+
+## Description
+
+Hello, 
+
+for quite some time now, I haven't been able to read my car data in EVCC.
+
+It had been working for almost a year.
+
+Could this be related to an update?
+This is what I get by testing the connection:
+cannot create vehicle type 'template': cannot create vehicle type 'skoda': login redirect missing after password submission - open the myAudi app or website, accept any pending terms or consent prompts, then retry
+
+I can reach the Portal by app and web.
+
+I renewd the password for testing, but with no success.
+
+What is the problem?
+
+## Steps to Reproduce
+
+Typ FIN again
+Type in User and password again
+Test connection...
+
+Result: 
+cannot create vehicle type 'template': cannot create vehicle type 'skoda': login redirect missing after password submission - open the myAudi app or website, accept any pending terms or consent prompts, then retry
+
+⚠️  RETURN TO EVCC TAB → COPY STEP 2 → PASTE HERE
+
+## Version
+
+v0.321.1
+
+## System
+
+linux/amd64, Europe/Berlin
+
+## Configuration (UI)

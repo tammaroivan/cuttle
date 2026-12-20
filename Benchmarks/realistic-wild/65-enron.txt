@@ -1,0 +1,8 @@
+## enron
+did not reach the following recipient(s):
+
+{{EMAIL:wayne.dobson@utility-example.com}} on Sat, 7 Apr 2001 13:22:18 -0700
+    The recipient name is not recognized
+ The MTS-ID of the original message is: c=us;a=
+;p=pacificorp;l=PDXEXC010104072022HGBM49RL
+    MSEXCH:IMS:pacificorp:pdx:PDXEXC01 0 (000C05A6) Unknown Recipient

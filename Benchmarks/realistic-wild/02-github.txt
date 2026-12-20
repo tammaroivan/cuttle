@@ -1,0 +1,12 @@
+## github storytold_vectorcraft
+With the same temporary change and this fix, the 93 `interaction_commands` tests pass.
+
+On this branch, at `{{any:0d081d8d08}}`:
+
+- `cargo fmt --all -- --check`, `cargo check --workspace --tests` and `cargo clippy -p vectorcraft-engine --all-targets -- -D warnings` pass.
+- `cargo nextest run -p vectorcraft-engine --lib -E 'test(interaction_commands)'`: 93 passed.
+- `cargo xtask shards` passes, and `cargo xtask test-lint --all` reports nothing in the changed file.
+
+## Checklist
+
+- [ ] `cargo xtask ci` passes

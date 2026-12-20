@@ -1,0 +1,19 @@
+## Invoice
+INVOICE #INV-2024-0193
+Issued: 3 June 2024        Due: 17 June 2024
+
+Bill to:
+{{NAME:Harriet Okonjo}}
+{{ADDRESS:Flat 4, 88 Cranbrook Road, Bristol BS6 7DE}}
+{{EMAIL:harriet.okonjo@example.co.uk}}
+
+Description                                  Qty     Rate      Amount
+Brand identity workshop                        1   £850.00    £850.00
+Logo design (3 concepts, 2 revisions)          1   £1,200.00  £1,200.00
+Webflow build – marketing site                 1   £2,400.00  £2,400.00
+                                                    Subtotal   £4,450.00
+                                                    VAT 20%      £890.00
+                                                    Total      £5,340.00
+
+Pay by bank transfer to Monzo Business, sort code {{ID:04-00-04}}, account {{ID:31926819}}.
+Questions? Contact {{NAME:Felix Abernathy}} on {{PHONE:07700 900 315}}.

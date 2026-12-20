@@ -1,0 +1,19 @@
+## github opnsense_core
+captive portal: vouchers page sends the provider name unencoded, `+` reaches the API as a space
+
+**Important notices**
+
+Before you add a new report, we ask you kindly to acknowledge the following:
+
+- [X] I have read the contributing guidelines at https://github.com/opnsense/core/blob/master/CONTRIBUTING.md
+- [X] I am convinced that my issue is new after having checked both open and closed issues at https://github.com/opnsense/core/issues?q=is%3Aissue
+- [ ] AI tools were used to create at least part of the text submitted herewith.
+
+If AI was used, please disclose:
+
+- Model used: ---
+- Extent of AI involvement: ---
+
+**Describe the bug**
+
+The vouchers page puts the selected voucher server's name into its API paths as it is. The API runs `urldecode()` on that path segment, so a `+` in the name arrives as a space. With two voucher servers named `guest screen` and `guest+screen`, the page's requests for `guest+screen` act on `guest screen`.

@@ -1,0 +1,12 @@
+## Code review comments
+**{{USER:jdelgado-ruiz}}** commented on `src/auth/session.ts` line 42:
+> Should this use `crypto.timingSafeEqual`? Comparing tokens with `===` leaks timing.
+
+**{{USER:ana-petrova}}** replied:
+> Good catch. Also the cookie needs `SameSite=Lax`, Safari drops it otherwise.
+
+**{{USER:jdelgado-ruiz}}** commented on `src/auth/session.ts` line 97:
+> nit: `SessionStore` is getting big, maybe split the Redis adapter out like we did for Postgres?
+
+**{{USER:ana-petrova}}** requested changes
+> Blocking on the timing issue only. {{NAME:Javier}}, ping me when it's updated and I'll re-review. cc @{{USER:owenmcbride}} since you wrote the original middleware.

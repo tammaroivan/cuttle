@@ -1,0 +1,22 @@
+## github lumbratek9_esp32-iphone-agent
+C:\Users\{{USER:Rex}}>#middle speed now:
+Der Befehl "#middle" ist entweder falsch geschrieben oder
+konnte nicht gefunden werden.
+
+C:\Users\{{USER:Rex}}>esp32agent calibrate
+{"status":"error","error":"calibration rejected: its check point missed by 42.4% (over 6%), so the previous calibration was kept; run esp32agent calibrate again"}
+
+C:\Users\{{USER:Rex}}>esp32agent calibrate#
+{"status":"error","error":"not supported on ESP32 Agent"}
+
+C:\Users\{{USER:Rex}}>esp32agent calibrate
+{"status":"error","error":"calibration rejected: its check point missed by 43.5% (over 6%), so the previous calibration was kept; run esp32agent calibrate again"}
+
+C:\Users\{{USER:Rex}}>esp32agent calibrate
+{"status":"error","error":"calibration rejected: its check point missed by 19.6% (over 6%), so the previous calibration was kept; run esp32agent calibrate again"}
+
+C:\Users\{{USER:Rex}}>esp32agent calibrate^T
+{"status":"error","error":"not supported on ESP32 Agent"}
+
+C:\Users\{{USER:Rex}}>esp32agent calibrate
+{"status":"error","error":"calibration rejected: its check point missed by 27.2% (over 6%), so the previous calibration was kept; run esp32agent calibrate again"}

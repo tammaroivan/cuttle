@@ -1,0 +1,14 @@
+## Calendar invite
+Design crit: Settings redesign
+Wednesday 22 May · 2:00 – 3:00pm (AEST)
+Google Meet: meet.google.com/abc-defg-hij
+
+Organizer: {{NAME:Felicity Grainger}}
+Guests:
+{{NAME:Felicity Grainger}} – organizer
+{{NAME:Arjun Mehta}}
+{{NAME:Cliff Odhiambo}}
+{{NAME:Ingrid Halvorsen}} – optional
+Design Team (group)
+
+Agenda: walk through the Figjam board, decide on the toggle vs. checkbox question, and agree what ships in 4.2. {{NAME:Arjun}} will demo the Framer prototype.

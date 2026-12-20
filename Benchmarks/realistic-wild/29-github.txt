@@ -1,0 +1,17 @@
+## github gitextensions_gitextensions
+1. Open a repository with thousands of files named like `METH.ExecuteFunction`, `PROP.Value`.
+2. Open the File tree tab of any commit and expand folders.
+3. Watch "GDI objects" / "USER objects" of GitExtensions.exe in Task Manager: both grow towards 10,000.
+
+### Did this work in previous version of GitExtensions?
+
+Yes, in 5.x. Broken since 6.0, when the File tree tab moved to FileStatusList and got file icons.
+
+### Diagnostics
+
+System.IO.FileNotFoundException: The specified module could not be found. (0x8007007E)
+   at System.Windows.Forms.TaskDialog.ShowDialogInternal(...)
+   at GitUI.NBugReports.UIReporter.ReportError(...) in UIReporter.cs:line 339
+
+System.ComponentModel.Win32Exception: Not enough memory resources are available to process this command.
+   at System.Drawing.Icon.Initialize(Int32 width, Int32 height)

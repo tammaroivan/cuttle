@@ -17,6 +17,11 @@ final class UpdateChecker: ObservableObject {
     @Published private(set) var available: Release?
 
     static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    /// Nightly builds (.github/workflows/nightly.yml) set the build number to the date, "20261221.0300".
+    static let nightlyBuild: String? = {
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return build.count >= 8 && build.contains(".") ? String(build.prefix(8)) : nil
+    }()
     static let releaseNotes = URL(string: "https://github.com/tammaroivan/cuttle/releases/tag/v\(currentVersion)")!
     /// Installed with `brew install --cask`, so updates should go through brew to keep its records right.
     let installedWithHomebrew = ["/opt/homebrew/Caskroom/cuttle", "/usr/local/Caskroom/cuttle"]
@@ -85,6 +90,8 @@ final class UpdateChecker: ObservableObject {
         guard AppSettings.shared.checkForUpdates,
               let version = defaults.string(forKey: Key.version),
               let page = defaults.string(forKey: Key.page).flatMap(URL.init(string:)),
+              // Only ever open this project's release pages, whatever the response said.
+              page.absoluteString.hasPrefix("https://github.com/tammaroivan/cuttle/releases/"),
               Self.isVersion(version, newerThan: Self.currentVersion) else {
             if available != nil { available = nil }
             return

@@ -1,0 +1,4 @@
+## github kvarnstr_libtorrent
+What's missing is the step into that mode. Once every block of a file is verified, [`optimize_storage()`](https://github.com/kvarnstr/libtorrent/blob/b2b8f617dbd3a1aee5f0d359773a9a320c2754ab/src/merkle_tree.cpp#L978-L986) moves the tree to `block_layer` mode. That keeps every block hash, in RAM and in the resume data, for as long as the torrent is seeded. `optimize_storage_piece_layer()` is only reached from `load_tree()`, and only when no block hashes are known.
+
+Proposed change: once a file is complete and all its pieces have passed, drop its block hashes and keep the piece layer. A seeding v2/hybrid torrent's `trees` entry would then be about 32 bytes per piece instead of 32 bytes per 16 KiB block. The OP's 2.1 TiB torrent would go from 573 MB to well under 1 MB, and RAM would shrink by the same factor.

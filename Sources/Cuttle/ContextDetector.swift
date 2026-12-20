@@ -67,7 +67,6 @@ enum ContextDetector {
         if text.contains("name=\"current tab\"") { return .safari }
         return nil
     }
-    static func isUnreadableBrowser(_ bundleID: String) -> Bool { unreadableBrowsers[bundleID] != nil }
 
     /// Calls `completion` on the main thread with the front tab's URL, or nil if it can't be read in time.
     static func currentURL(bundleID: String, timeout: TimeInterval = 1.5, completion: @escaping (String?) -> Void) {

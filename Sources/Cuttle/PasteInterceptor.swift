@@ -218,12 +218,12 @@ enum MaskingContext {
         return (app, bundleID)
     }
 
-    /// Cheap check (no AppleScript): could this app be a target at all? Browsers that can't report
-    /// their tab (Firefox…) aren't, unless added as an app: masking every paste there gets in the way.
+    /// Cheap check (no AppleScript): could this app be a target at all? Browsers count only once added
+    /// in Settings; ones that can't report their tab (Firefox…) are added as apps.
     static func mightApply(bundleID: String) -> Bool {
         let settings = AppSettings.shared
         return settings.targetApps.contains(bundleID)
-            || (ContextDetector.isSupportedBrowser(bundleID) && !settings.urlPatterns.isEmpty)
+            || (settings.targetBrowsers.contains(bundleID) && !settings.urlPatterns.isEmpty)
     }
 
     typealias Result = (active: Bool, location: String)

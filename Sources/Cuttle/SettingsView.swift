@@ -204,19 +204,20 @@ private struct PlacesTab: View {
                 Footnote("Every paste in these apps is masked.")
             }
 
-            if !model.installedBrowsers.isEmpty {
-                Section {
-                    ForEach(model.installedBrowsers, id: \.self) { id in
-                        BrowserRow(id: id)
-                    }
-                } header: {
-                    Text("Browsers")
-                } footer: {
-                    if model.installedBrowsers.allSatisfy(ContextDetector.isSupportedBrowser) {
-                        Footnote("Listed websites masks only the websites below. All websites masks every paste.")
-                    } else {
-                        Footnote("Listed websites masks only the websites below. Some browsers don't tell Cuttle which site is open, so there it's all websites or off.")
-                    }
+            Section {
+                ForEach(addedBrowsers, id: \.self) { id in
+                    BrowserRow(id: id)
+                }
+                if addedBrowsers.isEmpty {
+                    Text("No browsers yet").foregroundStyle(.secondary)
+                }
+            } header: {
+                SectionHeader("Browsers") { addBrowserMenu }
+            } footer: {
+                if addedBrowsers.allSatisfy(ContextDetector.isSupportedBrowser) {
+                    Footnote("Listed websites masks only the websites below. All websites masks every paste.")
+                } else {
+                    Footnote("Listed websites masks only the websites below. Some browsers don't tell Cuttle which site is open, so there every paste is masked.")
                 }
             }
 
@@ -242,10 +243,7 @@ private struct PlacesTab: View {
                         addingSite = true
                         DispatchQueue.main.async { siteFieldFocused = true }
                     }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    .font(.system(size: 12))
+                    .addMenuStyle()
                 }
             } footer: {
                 Footnote(websitesFootnote)
@@ -255,9 +253,7 @@ private struct PlacesTab: View {
     }
 
     private var websitesFootnote: String {
-        let names = model.installedBrowsers
-            .filter { ContextDetector.isSupportedBrowser($0) && !settings.targetApps.contains($0) }
-            .map { model.appInfo($0).name }
+        let names = model.installedBrowsers.filter(settings.targetBrowsers.contains).map { model.appInfo($0).name }
         guard !names.isEmpty else { return "No browser is set to Listed websites." }
         return "Masked in \(ListFormatter.localizedString(byJoining: names)). Includes subdomains."
     }
@@ -274,10 +270,29 @@ private struct PlacesTab: View {
         } label: {
             Label("Add", systemImage: "plus")
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .font(.system(size: 12))
+        .addMenuStyle()
+    }
+
+    private var addBrowserMenu: some View {
+        Menu {
+            ForEach(availableBrowsers, id: \.self) { id in
+                Button(model.appInfo(id).name) { model.addBrowser(bundleID: id) }
+            }
+        } label: {
+            Label("Add", systemImage: "plus")
+        }
+        .addMenuStyle()
+        .disabled(availableBrowsers.isEmpty)
+    }
+
+    /// Installed browsers added by hand: set to listed websites, or to all websites (in the app list).
+    private var addedBrowsers: [String] {
+        model.installedBrowsers.filter(settings.isListed)
+    }
+
+    /// Installed browsers not added yet, for the Add menu.
+    private var availableBrowsers: [String] {
+        model.installedBrowsers.filter { !settings.isListed($0) }
     }
 
     /// Listed apps that aren't browsers (those are set in the Browsers section). Apps that aren't
@@ -552,40 +567,25 @@ private struct KeyCaps: View {
     }
 }
 
-/// A list row with an icon, a name and a remove button. `onRemove: nil` shows no button.
-/// A browser and what Cuttle does with pastes in it: only the listed websites (when it can read the
-/// tab address), all websites (the browser is in the app list) or nothing.
+/// An added browser and what Cuttle does with pastes in it: only the listed websites (when it can read
+/// the tab address) or all websites (the browser is in the app list).
 private struct BrowserRow: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var model: AppModel
     let id: String
 
-    private enum Mode: Hashable { case sites, everyTab, off }
-
     private var readable: Bool { ContextDetector.isSupportedBrowser(id) }
 
-    private var mode: Binding<Mode> {
-        Binding(
-            get: {
-                if settings.targetApps.contains(id) { return .everyTab }
-                return readable ? .sites : .off
-            },
-            set: { new in
-                if new == .everyTab { model.addApp(bundleID: id) }
-                else { settings.removeLine(id, from: \.targetAppsText); FrontmostTracker.shared.refresh() }
-            }
-        )
+    private var allWebsites: Binding<Bool> {
+        Binding(get: { settings.targetApps.contains(id) },
+                set: { model.setBrowser(bundleID: id, allWebsites: $0) })
     }
 
-
     private var status: String {
-        switch mode.wrappedValue {
-        case .everyTab: return "Every paste is masked"
-        case .off: return "Can't see which site is open"
-        case .sites:
-            let sites = settings.urlPatterns
-            return sites.isEmpty ? "No websites listed yet" : "Only " + sites.joined(separator: ", ")
-        }
+        if !readable { return "Can't see which site is open, so every paste is masked" }
+        if allWebsites.wrappedValue { return "Every paste is masked" }
+        let sites = settings.urlPatterns
+        return sites.isEmpty ? "No websites listed yet" : "Only " + sites.joined(separator: ", ")
     }
 
     var body: some View {
@@ -597,18 +597,24 @@ private struct BrowserRow: View {
                 Text(status).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Picker(app.name, selection: mode) {
-                if readable {
-                    Text("Listed websites").tag(Mode.sites)
-                } else {
-                    Text("Off").tag(Mode.off)
+            if readable {
+                Picker(app.name, selection: allWebsites) {
+                    Text("Listed websites").tag(false)
+                    Text("All websites").tag(true)
                 }
-                Text("All websites").tag(Mode.everyTab)
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
+            RemoveButton(label: app.name) { model.removeBrowser(bundleID: id) }
         }
+    }
+}
+
+private extension View {
+    /// The look of every section's "Add" menu.
+    func addMenuStyle() -> some View {
+        menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().font(.system(size: 12))
     }
 }
 
@@ -638,6 +644,7 @@ private struct SectionHeader<Trailing: View>: View {
     }
 }
 
+/// A list row with an icon, a name and a remove button. `onRemove: nil` shows no button.
 private struct PlaceRow<Icon: View>: View {
     let title: String
     var warning: String?

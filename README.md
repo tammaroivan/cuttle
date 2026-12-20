@@ -17,7 +17,7 @@ A macOS menu bar app. Choose where pasting should be safe: ChatGPT and Claude ar
 
 The AI works with the placeholders. When you copy its reply, Cuttle puts the real details back, so the draft is ready to send.
 
-Everything runs on your Mac. What you copy and paste never leaves it, and the list of which placeholder stands for which value is kept only in memory and forgotten at the end of the day (or after an hour, or when you quit: your choice). The one network request is a daily check of GitHub for a new version, which sends nothing about you and can be turned off in Settings.
+Everything runs on your Mac. What you copy and paste never leaves it, and the list of which placeholder stands for which value is kept only in memory and forgotten at the end of the day (or after an hour, or when you quit: your choice). The one network request is a daily check of GitHub for a new version, which sends nothing about you and can be turned off in Settings. (On macOS 14 and later, macOS may also download its built-in language model from Apple once, for name detection; no text is sent.)
 
 Useful whenever real people's details end up in a prompt: customer emails, CVs, support tickets, meeting notes, contracts. And it was built to handle what developers paste, too.
 
@@ -52,7 +52,7 @@ Cuttle also reads *where the value sits*. The key `name`, `customer_email`, `DB_
 
 A name found in a field is then masked everywhere else in the paste too, so "charge failed for daniel o'brien" further down the log is caught.
 
-Plain prose still goes through the usual layers: regex with checksums for cards and IDs, Apple's on-device `NLTagger` for names, `NSDataDetector` for phones and addresses.
+Plain prose still goes through the usual layers: regex with checksums for cards and IDs, `NSDataDetector` for phones and addresses, and for names a small on-device model built on the language model that ships with macOS (1.5 MB; `NLTagger` on macOS 13). It catches 90–95% of the names, usernames and other values in everyday chats, emails and issue threads, against about 62% for the previous version. Details, training data and limits: **[docs/NAME-MODEL.md](docs/NAME-MODEL.md)**.
 
 ## How accurate is it?
 
@@ -63,6 +63,7 @@ Measured on [published sample logs](Benchmarks/samples), with the table regenera
 | 13 developer formats (JSON, logfmt, .env, headers, DSNs, traces, SQL…) | 121 | 43% | 100% |
 | Held-out formats (written after tuning) | 21 | 43% | 76% |
 | Safe values left alone (service names, hosts, log levels) | 42 | | 42 of 42 |
+| Chats, emails, notes and real GitHub/Enron threads ([details](docs/NAME-MODEL.md)) | 335 | | 90% |
 
 The first row is the set the detector was built against, so treat it as a regression test. The held-out row is the honest number. Full breakdown, by kind and with every miss listed: **[docs/ACCURACY.md](docs/ACCURACY.md)**.
 
@@ -77,6 +78,8 @@ Cuttle isn't notarised by Apple: that needs a paid developer account. Releases a
 **Manual download.** Get `Cuttle-x.y.z.zip` from [Releases](https://github.com/tammaroivan/cuttle/releases), unzip it and move `Cuttle.app` to Applications. macOS will refuse to open it the first time. Either:
 - open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or
 - run `xattr -dr com.apple.quarantine /Applications/Cuttle.app` in Terminal.
+
+**Nightly builds.** [Pre-releases](https://github.com/tammaroivan/cuttle/releases) tagged `nightly-…` are builds of work in progress, for trying changes before they're released. They install over a release the same way and keep your Accessibility grant; Settings shows "nightly" and the build date next to the version. `brew reinstall --cask cuttle` goes back to the release. Maintainers publish one with `scripts/nightly.sh`, or from the Actions tab (Nightly → Run workflow).
 
 ### Build from source
 
@@ -148,7 +151,7 @@ The Cuttle icon is solid where a paste would be masked and faded where it wouldn
 1. A `CGEventTap` sees ⌘V. If the frontmost app isn't a target app or a supported browser, the event passes straight through with no delay.
 2. Otherwise Cuttle swallows the keystroke. It checks the bundle ID, or reads the tab URL via AppleScript and substring-matches it against your patterns.
 3. It masks the clipboard text and re-posts ⌘V, tagged so the tap ignores it. About a second later it puts your original clipboard back, every type intact, unless something else has changed the clipboard in the meantime. Pressing ⌘V again before then masks the original again and restarts the wait.
-4. For unmask on copy, it checks the clipboard's change count four times a second. It only reads the contents while there are tokens to restore, and only rewrites them when the copy came from a target app or site.
+4. For unmask on copy, it checks the clipboard's change count four times a second. When it changes, it reads the text once, to find names ahead of a paste (on the Mac, kept only until the next copy) and to look for tokens to restore. Copies that password managers mark as concealed are skipped here (pasting one into a target app with ⌘V still masks it). It only rewrites the clipboard when the copy came from a target app or site.
 
 Detection lives in `Sources/CuttleCore`, a plain Swift library with no AppKit, so it can be unit-tested and benchmarked headless.
 

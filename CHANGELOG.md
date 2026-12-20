@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.3] - 2026-12-21
 
 ### Changed
 - Browsers are added by hand, like apps. The **Browsers** section lists only the browsers you added, with **Add** (any installed browser not added yet) and a remove button per row. A browser that isn't added pastes normally and Cuttle doesn't ask it for its tab. Browsers that can't report the open site are added as **All websites**.

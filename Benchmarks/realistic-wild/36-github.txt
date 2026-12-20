@@ -1,0 +1,2 @@
+## github zubrintask_wordpress-static-site-exporter
+Closing in favor of Renovate, which manages dependency updates for this repo (Mend has All-repositories access). Removing redundant Dependabot config as part of the Dependabot→Renovate migration.

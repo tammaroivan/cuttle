@@ -1,0 +1,3 @@
+## github expo_exact
+Ceiling-Reason: host/windows/editor +40 for one bounded list edit and its text store guard.
+Ceiling-Reason: host/windows +7 for distinguishing plain Enter from repeats and composition.

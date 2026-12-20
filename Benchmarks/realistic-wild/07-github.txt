@@ -1,0 +1,7 @@
+## github fastrepl_anarlog
+- `cargo test --locked -p desktop-gpui --lib memo::`: the suggestion test covers favorite-first ordering, filling to three, event matching and showing fewer rows. The row-width test still checks that titles fit or truncate at 900, 140 and 700px.
+- In `apps/desktop-gpui` under xvfb, `cargo test --locked --workspace` passed on the first commit, including 1,739 desktop-gpui lib tests, and `cargo build --locked` succeeded. The follow-up commit changes only how a clicked row finds its template: it looks the template up by ID at click time, as on main. The memo tests, fmt and Clippy were re-run on it.
+- PR CI is green on the head commit.
+- `cargo fmt --check` and `cargo clippy --locked --workspace --all-targets --no-deps -- -D warnings` in `apps/desktop-gpui`, plus `dprint check` on the changed file.
+- `ci.yaml` local commands: test-wait and license-boundary checks, the `node --test` set and the packaging unittest.
+- Headless GPUI renders in light and dark, with a favorite, without favorites, and with a long name in a 420px window. They also show that clicking a row applies the template, and that typing hides the rows and erasing brings them back.

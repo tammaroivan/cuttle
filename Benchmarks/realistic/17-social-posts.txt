@@ -1,0 +1,11 @@
+## Social posts
+@{{USER:hannahcodes}} · 2h
+Shipped the new onboarding today 🎉 huge thanks to {{NAME:Mira}} and {{NAME:Desmond}} for the late-night QA. If you find bugs, blame Vite, not us
+
+@{{USER:the_real_okafor}} · 1h
+replying to @{{USER:hannahcodes}}
+congrats!! the progress bar animation is so smooth. Framer Motion?
+
+@{{USER:hannahcodes}} · 58m
+replying to @{{USER:the_real_okafor}}
+yep, Framer Motion + a lot of swearing. {{NAME:Rowan}} wrote the spring config

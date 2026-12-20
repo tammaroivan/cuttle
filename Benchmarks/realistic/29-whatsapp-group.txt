@@ -1,0 +1,7 @@
+## WhatsApp group
+[08/06/24, 7:41:12 PM] {{any:Mum}}: Dinner at ours Sunday? {{any:Nonna}} is making lasagne
+[08/06/24, 7:43:55 PM] {{NAME:Tomasz Wiśniewski}}: yes!! can I bring {{NAME:Kasia}}?
+[08/06/24, 7:44:10 PM] {{any:Mum}}: Of course 😊
+[08/06/24, 7:52:31 PM] {{NAME:Agnieszka}}: I'll bring tiramisu. Is Uncle {{NAME:Bogdan}} coming?
+[08/06/24, 7:53:02 PM] {{any:Mum}}: He's in Kraków until the 15th
+[08/06/24, 8:05:47 PM] {{NAME:Tomasz Wiśniewski}}: sending the address to {{NAME:Kasia}}: {{ADDRESS:31 Thornbury Road, Isleworth TW7 4LQ}}

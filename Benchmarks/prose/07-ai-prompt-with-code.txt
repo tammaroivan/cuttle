@@ -1,0 +1,18 @@
+## Prompt to an AI with code
+Claude, can you help me fix this failing test? It started after {{NAME:Tomás Ribeiro}}'s merge yesterday.
+
+commit 9f3c2e1
+Author: {{NAME:Tomás Ribeiro}} <{{EMAIL:tomas.ribeiro@example.com}}>
+Date:   Mon Dec 14 16:02:11 2026 +1100
+
+    Use Luhn check before tokenising cards
+
+```swift
+// TODO({{any:mark}}): remove once Stripe sends brand info
+func testCardIsMasked() {
+    let input = "Charge card {{any:4111 1111 1111 1111}} for {{any:Will Smith}}"
+    XCTAssertEqual(mask(input), "Charge card [CARD_1] for [NAME_1]")
+}
+```
+
+The failure says the name isn't masked. I think Field detection runs first and Undo history is involved somehow? My colleague {{NAME:Nadia}} reckons it's the NLTagger update in Xcode 17. Also, should I ask Copilot or Cursor instead?

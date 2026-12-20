@@ -1,0 +1,6 @@
+## github tarnquill-oss_ytdlnis
+Translations update from Hosted Weblate
+
+Translations update from [Hosted Weblate](https://hosted.weblate.org) for [ytdlnis/strings](https://hosted.weblate.org/projects/ytdlnis/strings/).
+
+Current translation status:

@@ -1,0 +1,15 @@
+## github jellyfin_Swiftfin
+Add a profile switcher button to the sidebar
+
+### This feature request respects the following points:
+
+- [x] This feature has **not** already been requested on [GitHub](https://github.com/jellyfin/Swiftfin/issues?q=is%3Aissue%20state%3Aopen%20type%3AFeature).
+- [x] I agree to follow Jellyfin's [Code of Conduct](https://jellyfin.org/docs/general/community-standards.html#code-of-conduct).
+
+### Platform
+
+tvOS
+
+### Describe the feature you'd like to see
+
+Add a profile/avatar button at the top of Swiftfin’s tvOS sidebar, like the Apple TV app’s profile button. Selecting it should show the Jellyfin users already configured in Swiftfin for quick switching, without navigating through settings. This is an in-app profile switcher, not automatic mapping to the current tvOS user like in issues previously mentioned. I’d love to contribute this.

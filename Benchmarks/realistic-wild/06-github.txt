@@ -1,0 +1,5 @@
+## github amd_gaia
+- Paths filter: `.github/workflows/test_unit.yml:29-60`, push and pull_request.
+- Copies: `.claude/agents/eval-engineer.md:57`, `.claude/agents/prompt-engineer.md:113`, `.claude/commands/finalize.md:142`, `.claude/skills/gaia-testing/SKILL.md:121`.
+- Nit: the two new files say `Copyright(C) 2026`; the project header is `2025-2026`.
+</details>

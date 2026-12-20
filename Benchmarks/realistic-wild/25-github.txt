@@ -1,0 +1,22 @@
+## github d4rken-org_sdmaid-se
+Deduplicator: Add ability to delete all matched files
+
+### Is your feature request related to a problem?
+
+Deduplicator often finds files I don't care about at all and don't want to preserve any copies of
+
+### Describe the solution you'd like
+
+I'd like to have a button that will delete all matches, not just one of the two or more dupes.
+
+### Describe alternatives you've considered
+
+_No response_
+
+### Describe why this would be in the interest of all users
+
+I'm sure everyone has got such files too and would like to just delete them all instead of surgical deduplication only.
+
+### Additional context
+
+_No response_

@@ -1,0 +1,18 @@
+## github microsoft_FreeHand
+Add support for multiple ChatGPT accounts with automatic switching and account management in the web UI
+
+### The problem
+
+I use Freehand with multiple ChatGPT accounts, and switching between them manually gets annoying, especially during longer coding sessions.
+
+For example, I might leave Freehand working on a project for a couple of hours, come back and find out that it stopped shortly after I left because the active account reached its usage limit. Meanwhile, I have another account available that I could have switched to.
+
+Having to keep an eye on the session just to change accounts defeats much of the convenience of leaving an agent to work on a task.
+
+Freehand already supports adding another ChatGPT account through the CLI using `freehand login chatgpt --new-account`, and the authentication store can hold multiple accounts.
+
+It would be great to make this functionality accessible from the web UI and give users more control over how their connected accounts are managed.
+
+I've been using a local implementation of this with nine connected accounts. The biggest improvement for me has been how little attention account management requires during long tasks.
+
+### What you propose

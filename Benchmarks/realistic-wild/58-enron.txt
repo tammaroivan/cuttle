@@ -1,0 +1,10 @@
+## enron
+Myself and {{NAME:Lyle Brandvold}} accompanied {{NAME:Rob}} through the complete
+investigation which included inspection of the release sight, inspection of
+the operator logs, inspection of the stack flow charts, and an emission
+inspection of the components involved. {{NAME:Rob}} expressed to us that who ever
+called in was disgruntled and obviously fabricated a story to try and
+create problems for the company. We went over the permit for the usage of
+the emergency stack and all agreed that we were not in violation. {{NAME:Rob}} was
+not sure if a breakdown needed to be reported, so he agreed to call us with
+the final outcome of this investigation once he discussed it with his boss.

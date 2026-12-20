@@ -1,0 +1,8 @@
+## enron
+1.	Please dial the WorldPhone International Access number for the country where you are located (country access code), which is available on the attached wallet card, accessible through the following link:  http://home.enron.com:84/messaging/mciannouncement.doc.    
+2.	You will then be prompted for your PIN number.  Since calling cards and pin numbers are not required to use this service, all users should respond by dialing {{any:1-800-97-ENRON}} or {{any:1-800-973-6766}}. 
+3.	You will then be asked to enter your destination.  Please dial {{any:0-800-97-Enron}} ({{any:800-973-6766}}) to reach Enron's corporate offices in Houston.
+  
+This procedure can only be used to call {{any:800-97-Enron}} from WorldPhone International locations.  If you are calling from the U. S. or Canada, please continue to dial {{any:1-800-97-ENRON}}.
+  
+If you have questions regarding commercial aspects of this agreement, please feel free to contact {{NAME:Ron Hale}}, GSS senior contract manager at {{PHONE:713-555-0142}}.  For technical issues, please contact {{NAME:Tariq Siddiqi}}, ENW IT manager at {{PHONE:713-555-0187}}.

@@ -1,0 +1,14 @@
+## Meeting notes
+Quarterly planning, 14 May
+Attendees: {{NAME:Priya Raman}}, {{NAME:Jonas Becker}}, {{NAME:Grant Liu}}, {{NAME:Rose Adeyemi}}
+
+1. Hiring. {{NAME:Jonas}} has two final interviews next week. {{NAME:Rose}} to grant the candidates temporary access to the take-home repo, then revoke it on Friday.
+2. Infrastructure. We are moving the analytics jobs from Heroku to AWS. {{NAME:Grant}} estimates three weeks; the risk is the Kafka consumer, which nobody has touched since {{NAME:Daniel}} left.
+3. Customer escalation. {{any:Acme Logistics}} reported duplicate invoices. {{NAME:Priya}} spoke to their finance lead, {{NAME:Sofia Marquez}}, who confirmed the double charge on the March statement. Refund approved.
+4. Offsite. Hope everyone can make Byron Bay in August. Budget is approved, Grace period for RSVPs ends 1 July.
+
+Action items
+- {{NAME:Jonas}}: send interview packs by Wednesday
+- {{NAME:Rose}}: access for candidates, then revoke
+- {{NAME:Grant}}: migration plan in Confluence
+- {{NAME:Priya}}: email {{NAME:Sofia}} the refund confirmation

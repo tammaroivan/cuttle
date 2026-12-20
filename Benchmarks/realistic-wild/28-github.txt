@@ -1,0 +1,2 @@
+## github qelvorran-dev_piclaw
+Depends on #1579's verifier, which was not built. Releases deliberately run fresh E2E on the -ux tag and a full integration gate on the exact release SHA every time (publish.yml -> integration-gate.yml), so capability-receipt reuse does not match the chosen validation model. Closing as not applicable; can be revisited if a trusted verifier is ever introduced.

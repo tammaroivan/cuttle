@@ -1,0 +1,16 @@
+## AI prompt with docs, almost no PII
+Rewrite this section of our docs so it's friendlier and shorter. Keep the code samples as they are.
+
+### Configuring webhooks
+Webhooks let your app receive events from Tidewater in real time. To create one, open Settings → Developers → Webhooks and click Add Endpoint. Select the events you care about, for example invoice.paid or subscription.cancelled.
+
+Every request includes a Tidewater-Signature header. Verify it with your signing secret before trusting the payload:
+
+    const sig = req.headers["tidewater-signature"];
+    const ok = verify(sig, rawBody, process.env.TIDEWATER_SIGNING_SECRET);
+
+If your endpoint returns anything other than a 2xx status, we retry with exponential backoff for up to 72 hours. Failed deliveries show up in the Events tab, where you can Resend them manually.
+
+Note: Endpoints must use HTTPS. Localhost URLs are rejected; use ngrok or Cloudflare Tunnel while developing.
+
+Thanks! – {{NAME:Mirela}}

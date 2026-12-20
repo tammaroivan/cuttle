@@ -1,0 +1,12 @@
+## github sveltia_sveltia-cms
+Pane resize handle has no accessible name and no visible focus indicator
+
+**Version:** Sveltia CMS 5.7.1
+
+**Steps:** Open an entry with the preview pane visible and press Tab until focus reaches the handle between the edit and preview panes.
+
+**Actual:** The handle is `<div role="separator" tabindex="0" aria-valuenow="50" class="sui resizable-handle ...">` without `aria-label`, `aria-labelledby` or `aria-valuetext`, so assistive technology gets an unnamed separator with the value 50. On keyboard focus the computed `outline-style` is `none` and the background stays the same as without focus (rgb(242, 242, 243) in the light theme, rgb(30, 33, 36) in the dark theme), so nothing on screen shows that the handle has focus. Arrow keys work.
+
+**Expected:** A localised name (the WAI-ARIA APG window splitter pattern names the separator after the primary pane, here the edit pane), a focus style like other controls, and ideally `aria-valuetext` (e.g. "Edit pane 50%").
+
+**Reference:** WCAG 2.2 SC 4.1.2, 2.4.7.

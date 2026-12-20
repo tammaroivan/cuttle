@@ -1,0 +1,6 @@
+## github elementor_elementor
+Internal: Sync PR #38798 to main [ED-26571]
+
+Manual sync of #38798 to `main` (automated sync was rejected because the commit updates `.github/workflows/controlled-release.yml`).
+
+Made with [Grok Build](https://cursor.com)

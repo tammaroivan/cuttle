@@ -1,0 +1,9 @@
+## github osaurus-ai_osaurus
+**Status: PARTIAL.** Live Release-app UI proof (Needs-attention automation and fix, provider retry, stall stop, Orchestrator hand-off to a can't-run-now agent) has not been run.
+
+## Checklist
+
+- [x] I have read `CONTRIBUTING.md`
+- [x] I added/updated tests where reasonable
+- [x] I updated docs/README as needed
+- [ ] I verified build on macOS with Xcode 16.4+ (SwiftPM build only; CI runs xcodebuild)

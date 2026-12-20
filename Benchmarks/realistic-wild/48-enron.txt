@@ -1,0 +1,13 @@
+## enron
+From: {{EMAIL:enron.announcements@enron.com}}
+Subject: iBuyit
+
+Order. Pay. Be On Your Way.
+
+iBuyit - New.  Innovative.  Automated.  Purchase & Payment Tool.
+
+Indulge Your Senses.
+
+http://home.enron.com:84/messaging/index.html
+
+Please send any questions you have to {{EMAIL:iBuyit@enron.com}}

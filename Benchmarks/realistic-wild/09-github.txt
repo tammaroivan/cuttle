@@ -1,0 +1,9 @@
+## github quillor42_tubehaus
+Update test after moving the native server to `{{any:f3394b35}}`:
+
+- Service active; local fixes retained; no conflict markers.
+- Doctor: WARP ok, YouTube reachable, search 20; first video lookup ok with 10 streams via ANDROID_KIDS, then `FAIL HTTP 403`; 1 required check failed.
+- New 60-second no-preload is active; the old logs showed 1800 seconds.
+- Health still reports `2.10.0`; `3.0.1` is the app release, so the server build did not bump.
+
+The gate persists; this is not a restart failure.

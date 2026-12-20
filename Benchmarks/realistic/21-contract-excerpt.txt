@@ -1,0 +1,16 @@
+## Contract excerpt
+SERVICES AGREEMENT
+
+This Services Agreement (the "Agreement") is entered into on 1 July 2024 between {{any:Quillfeather Pty Ltd}} (ABN {{ID:51 824 753 556}}) (the "Supplier") and {{NAME:Ottilie Brennan}} trading as {{any:Brennan Design}} (the "Customer").
+
+1. SERVICES
+1.1 The Supplier will provide the services described in Schedule A. The Customer acknowledges that timelines depend on the Customer providing content on time.
+
+2. FEES
+2.1 The Customer will pay the Fees within 14 days of each invoice. Late amounts accrue interest at 2% per month.
+
+3. CONFIDENTIALITY
+3.1 Each Party must keep the other Party's Confidential Information secret, except where disclosure is required by law.
+
+Signed for the Supplier by its Director, {{NAME:Lachlan Thorne}}: ____________________
+Signed by the Customer: ____________________   Witness: ____________________

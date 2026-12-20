@@ -1,0 +1,13 @@
+## HR note
+Confidential: performance review follow-up
+
+Employee: {{NAME:Bill Hartmann}}, Senior Analyst, Finance
+Manager: {{NAME:Joy Castellano}}
+Employee ID: {{ID:E-204518}}
+Date of birth: {{DOB:12/08/1984}}
+Home address: {{ADDRESS:5 Ferntree Close, Ringwood VIC 3134}}
+Personal email: {{EMAIL:billh84@example.com}}
+
+{{NAME:Bill}} raised concerns about workload after {{NAME:Faith}} moved to the Brisbane office. {{NAME:Joy}} agreed to review the month-end close process and will grant him two additional study days. We hope to revisit this in June.
+
+Next steps: {{NAME:Joy}} to update the bill of materials report owners; HR ({{NAME:Patience Obi}}) to confirm the study leave in Workday.

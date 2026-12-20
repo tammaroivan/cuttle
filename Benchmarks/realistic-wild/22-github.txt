@@ -1,0 +1,7 @@
+## github vexadrel77_GameNative
+Tested on a device (AYN Odin 3, Terraria, Proton 11 arm64ec with FEX 2611-gn-8, Wine Mono 11.0.0, debug build of this branch):
+- The app fetched the recorder from the CDN: "Recorder cached from .../mono-profiler-gnmethods-x86.dll".
+- The log shows "Recording managed methods this launch (Wine Mono x86)". The DLL was placed in the game folder and removed after exit.
+- A 3-minute session recorded 7,020 methods in 14 assemblies (Terraria.exe 1,776, mscorlib 2,294, FNA 737, ...) and 2,206 generic instances. Every method resolves to a real method of its assembly.
+- On exit: "Uploaded code map terraria.exe-...: 26556 new of 26556 entries, ... 3841 new of 5057 extension records". The server's method counts for STEAM 105600 now hold those 7,020 methods and 2,206 instances.
+- Code maps are only written with a FEX pack that has the offline compiler (2611-gn and later). On older packs (Terraria was on 2610-gn4) neither code maps nor the recorder run, as before.

@@ -1,0 +1,3 @@
+## github neomjs_neo
+Origin Session ID: 2c0e2676-18f2-45c2-a109-3780e782dd2a
+Retrieval Hint: "Burn down examples/gantt module-scope helper baseline 23822 check-class-module-scope"

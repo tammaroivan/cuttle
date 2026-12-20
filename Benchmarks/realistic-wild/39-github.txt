@@ -1,0 +1,8 @@
+## github havquist-zz_tuicr
+Only images that fit on one line are replaced, so each shown line stays on its source line. This also corrects the line `i` jumps to when editing a comment that contains an image. The comment editor still shows the raw markdown. Every open goes through `process::open_url`, which accepts only http(s) URLs and never uses a shell. The `Opened …` status message moved into `App::open_url`, which `:open-url` now shares. No new dependencies.
+
+Not included:
+- OSC 8 clickable links: ratatui 0.30 has no way to attach a hyperlink to a span, and escape codes in span text would break the width and wrap math.
+- Inline image rendering: it would need `ratatui-image` plus `image`, auth for private user-attachments URLs, and rows reserved for each image in the diff's row math.
+
+## Test plan

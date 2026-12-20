@@ -1,0 +1,20 @@
+## Standup notes
+Daily standup – Tue 14 May
+Attendees: {{NAME:Nguyen Van An}}, {{NAME:Zoë Fairbanks}}, {{NAME:Glen}}, {{NAME:Hiroshi Tanaka}}
+
+{{NAME:An}}
+- Yesterday: finished the Stripe Connect payouts spike (works, but fees are confusing)
+- Today: write up findings in Coda
+- Blockers: none
+
+{{NAME:Zoë}}
+- Yesterday: pairing with {{NAME:Glen}} on the iOS widget, WidgetKit timeline bug fixed
+- Today: TestFlight build 2.14
+- Blockers: waiting on App Store Connect access from {{NAME:Hiroshi}}
+
+{{NAME:Hiroshi}}
+- Out this afternoon (dentist). Will grant access before lunch.
+
+Action items:
+- {{NAME:Glen}} to update the Monday.com board
+- Everyone: fill in the Lattice review by Friday

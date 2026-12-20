@@ -1,0 +1,20 @@
+## Jira ticket
+PLAT-2291: Password reset emails land in spam for Outlook users
+Type: Bug   Priority: P2   Status: In Progress
+Reporter: {{NAME:Bridget Callahan}}
+Assignee: {{NAME:Mohammed Al-Sayed}}
+Sprint: Platform 34
+Components: Notifications, Auth
+
+Description
+Several customers on Microsoft 365 report that reset emails go to Junk. Example account: {{EMAIL:tom.hargreaves@example.co.uk}} (reported via Intercom on 2 Feb).
+
+SPF and DKIM pass, but DMARC is set to p=none on the sending domain and the From header uses noreply@ which Outlook seems to penalise.
+
+Steps to reproduce
+1. Create an account with an Outlook.com address
+2. Request a password reset
+3. Check Junk Email
+
+Comments
+{{NAME:Mohammed Al-Sayed}}: Switching SendGrid to the authenticated subdomain fixes it in my tests. Will roll out behind the `mail_v2` flag.

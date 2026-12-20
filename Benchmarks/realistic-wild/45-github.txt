@@ -1,0 +1,11 @@
+## github eunomia-bpf_bpftime
+### 2. Minor: bare-name search stops at a wrong-ELF-class library, and uses an 8 KiB frame on any host thread
+- **Mechanism:** after `access(F_OK)` the wrapper dlopens the first hit. glibc would skip a wrong-class file and keep searching.
+- **Repro:** `LD_LIBRARY_PATH=d32:d64` fails with `wrong ELF class: ELFCLASS32` under the preload and works natively.
+- **Stack:** `-fstack-usage` reports 8336 bytes (a 4 KiB `Dl_serinfo` plus `PATH_MAX`). That runs on whatever host thread calls `dlopen`.
+- **Introduced by:** #1031.
+
+### 3. Minor: a stale IPC endpoint after fork without exec makes a pid-reusing process skip init silently
+- **Mechanism:** the listener is `SOCK_CLOEXEC` only, so a child that forks without exec keeps `\0bpftime-agent-<pid>` bound. A later preloaded process that reuses that pid runs `try_forward_to_existing_agent` (`agent.cpp:226-240`), succeeds against the stale endpoint, and never attaches. Nothing is logged.
+- **Repro:** reproduced with a standalone program.
+- **Origin:** pre-existing (#542, #921); #1531 moved the forward even earlier.

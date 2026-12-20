@@ -1,0 +1,11 @@
+## github NatronGitHub_Natron
+**Follow-ups filed:** #3087 (natron-sources layout), #3091 (workflow artifacts, stage images and the SDK tags published before their source), #3092 (plug-in bundles), #3093 (shared folder).
+
+<details><summary>Decisions for the maintainer (details in the description)</summary>
+
+1. Copy upstream files onto each `vX.Y.Z` release: recommended no.
+2. A commit's folder keeps its first build's manifest: recommended accept.
+3. SOURCES.txt doesn't say which upstream release holds each file: recommended accept.
+4. **Before ready:** OK to run the smoke test on a throwaway public repository under the maintainer's account? Recommended yes.
+5. **First copy** (1217 files, about 5 GB, about 3 h): by the maintainer on a Mac, from this branch, before the merge (recommended).
+</details>

@@ -1,0 +1,18 @@
+## Terminal session
+{{USER:wmacallister}}@{{any:Wills-MacBook-Pro}} ~/code/atlas-web % pnpm build
+> atlas-web@2.3.0 build /Users/{{USER:wmacallister}}/code/atlas-web
+> next build
+
+  ▲ Next.js 14.2.3
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+Failed to compile.
+
+./components/InvoiceTable.tsx:48:7
+Type error: Property 'customerName' does not exist on type 'Invoice'.
+
+{{USER:wmacallister}}@{{any:Wills-MacBook-Pro}} ~/code/atlas-web % git blame -L 48,48 components/InvoiceTable.tsx
+a1b2c3d4 ({{NAME:Odette Marchetti}} 2024-04-30 10:12:44 +0200 48)       customerName: inv.customerName,

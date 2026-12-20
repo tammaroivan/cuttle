@@ -1,0 +1,18 @@
+## enron
+From: {{EMAIL:qfenwick@dawray-example.com}}
+Subject: FW: Wedding photos continued
+
+-----Original Message-----
+From: {{NAME:Monica Pruitt}} [mailto:{{EMAIL:mdpruitt8@isp-example.net}}]
+Sent: Sunday, October 15, 2000 10:06 PM
+To: {{EMAIL:qfenwick@dawray-example.com}}
+Subject: Wedding photos continued
+
+
+more photos...
+
+?
+ - reception1.jpg
+ - reception2.jpg
+ - {{any:annandjoe}}.jpg
+ - cake.jpg

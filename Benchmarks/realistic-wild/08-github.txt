@@ -1,0 +1,2 @@
+## github LarsOveby_cra
+Thank you @{{USER:Kalvoren}}, and @{{USER:nadavrk}} for spotting it on #2155. This is on main now ({{any:d25178d48}}) and ships in the next release. The boosted glyph keeps the same outer corners as the plain one, and `SiteControlsGlyphTests.boostingPreservesTheOuterCorners` locks it at 1× and 2×. I ran the spark and glyph tests on #2155 and #2160 together before merging both.

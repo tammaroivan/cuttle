@@ -1,0 +1,9 @@
+## SQL query and results
+postgres=# SELECT id, name, email, created_at FROM customers WHERE plan = 'enterprise' ORDER BY created_at DESC LIMIT 4;
+  id  |       name        |            email             |       created_at
+------+-------------------+------------------------------+------------------------
+ 9921 | {{NAME:Cornelius Abara}}   | {{EMAIL:c.abara@example.com}}          | 2024-05-02 08:14:21+00
+ 9917 | {{NAME:Mei-Ling Huang}}    | {{EMAIL:meiling.huang@example.com}}    | 2024-05-01 17:40:03+00
+ 9902 | {{NAME:Dale Prentiss}}     | {{EMAIL:dprentiss@example.com}}        | 2024-04-29 11:02:55+00
+ 9880 | {{NAME:Annika Lindqvist}}  | {{EMAIL:annika.lindqvist@example.com}} | 2024-04-27 09:30:12+00
+(4 rows)

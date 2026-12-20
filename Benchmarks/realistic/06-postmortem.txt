@@ -1,0 +1,22 @@
+## Incident postmortem
+# Incident 2024-08-19: Checkout outage (47 min)
+
+**Incident commander:** {{NAME:Rusty Delacroix}}
+**Scribe:** {{NAME:Imani Okafor}}
+
+## Timeline (UTC)
+- 14:02 Deploy of checkout-api v3.18.0 begins (triggered by {{NAME:Imani}})
+- 14:06 Datadog monitor "checkout p99 > 2s" fires; PagerDuty pages {{NAME:Rusty}}
+- 14:15 Rollback attempted, fails: the migration had already dropped the `legacy_cart` column
+- 14:31 {{NAME:Rusty}} restores the column from the 13:00 snapshot
+- 14:49 Error rate back to baseline
+
+## Root cause
+The migration ran before the new pods were healthy. Argo CD synced the Job hook out of order.
+
+## What went well
+Customer Support (thanks {{NAME:Fernanda}}!) had a status page update out within 8 minutes.
+
+## Follow-ups
+- [ ] Split destructive migrations into a separate release ({{NAME:Imani}})
+- [ ] Add a canary stage to the Argo rollout ({{NAME:Rusty}})

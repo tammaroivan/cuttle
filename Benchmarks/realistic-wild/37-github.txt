@@ -1,0 +1,20 @@
+## github maxwelbrook-x9_FluentFlyout
+The taskbar stops working when a full-screen game is minimized.
+
+### Describe the bug
+
+Although the behavior is random, it is common for the taskbar not to work because Fluent Layout is somehow interfering with Taskbar or program.
+
+besides, I have a program called Battery Hub that shows the battery level of my Bluetooth devices. It's still working when I press it, and Widgets also appears when I hover the cursor over it.
+
+When the error occurs, The cursor has a spinning blue circle icon, which only appears above the taskbar when the error is present. Additionally, the software still displays the sound bars and player correctly.
+
+[logs.2026-12-15 10-20-49.txt](https://github.com/user-attachments/files/99981230/logs.2026-12-15.10-20-49.txt)
+
+ I can open the task manager to force the closure and the taskbar starts working again.
+
+The built-in software option that allows the software to stop working when a program is opened in fullscreen/DX11 is disabled; no changes. 
+
+This error apparently started when Windows was installed on version 26300.10XXX. 
+
+### Logs

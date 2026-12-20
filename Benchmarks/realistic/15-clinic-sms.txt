@@ -1,0 +1,7 @@
+## Appointment reminder messages
+Hi {{NAME:Esperanza}}, this is a reminder of your appointment with Dr. {{NAME:Marcus Feld}} at Riverside Family Clinic on Thu 6 June at 10:40am. Reply C to confirm or call {{PHONE:(02) 5550 1180}} to reschedule.
+
+Patient: {{NAME:Esperanza Villalobos}}   DOB: {{DOB:14/02/1979}}   MRN: {{ID:RF-0045821}}
+Reason: follow-up, blood test results
+
+Note from reception ({{NAME:Kiri}}): patient asked for an interpreter (Spanish). Booked with Lingo Connect.

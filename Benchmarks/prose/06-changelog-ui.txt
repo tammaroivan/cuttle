@@ -1,0 +1,20 @@
+## Changelog and UI text
+## [2.4.0] - 2026-11-02
+
+### Added
+- Undo and Redo in the editor toolbar. Press Undo to revert the last change.
+- A Share button that copies a link. Copy Link, Open in Browser and Export as PDF are in the same menu.
+- Dark mode follows the system setting. Choose Light, Dark or Auto in Settings → Appearance.
+
+### Changed
+- Sign In with Apple replaces the old Login screen. Forgot Password now sends a code instead of a link.
+- The Preview pane remembers its width. Drag the Divider to resize it.
+- Search now matches Tags and Folders. Clear Search resets the filter.
+
+### Fixed
+- Pause and Resume no longer get stuck after Sleep.
+- Paste as Plain Text keeps line breaks.
+- Quit Editor asks before discarding Drafts.
+
+Buttons: Save, Cancel, Delete, Archive, Mark as Read, Mark as Unread, Pin, Unpin, Mute, Report Bug.
+Empty states: "Nothing to see here", "All caught up", "Add your first Project".

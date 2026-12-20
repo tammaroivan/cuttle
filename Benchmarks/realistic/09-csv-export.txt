@@ -1,0 +1,6 @@
+## CSV export
+id,first_name,last_name,email,phone,city,plan,signup_date
+1041,{{NAME:Aisha}},{{NAME:Rahman}},{{EMAIL:aisha.rahman@example.com}},{{PHONE:+44 7700 900412}},Leeds,Pro,2023-04-11
+1042,{{NAME:Mateo}},{{NAME:Gallardo}},{{EMAIL:mgallardo@example.com}},{{PHONE:+34 612 555 019}},Valencia,Free,2023-04-12
+1043,{{NAME:Robin}},{{NAME:Castellanos}},{{EMAIL:robin.c@example.com}},{{PHONE:+1 415 555 0187}},Oakland,Team,2023-04-12
+1044,{{NAME:Yuki}},{{NAME:Morimoto}},{{EMAIL:yuki.m@example.com}},{{PHONE:+81 90 5555 1234}},Osaka,Pro,2023-04-13

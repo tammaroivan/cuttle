@@ -1,0 +1,6 @@
+## github loomio_loomio
+Add content-based YYYY-MM-DD checklist date reminders
+
+## Summary
+
+Adds lightweight content-based date reminders for Checklists without bringing back complex task-manager dialogs, custom reminder schedules, or due-date filters:

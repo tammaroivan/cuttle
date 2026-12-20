@@ -1,0 +1,16 @@
+## github pdomer31_basalt
+mistral5: pack dense MXFP8 weights once for decode and prefill
+
+## What this changes
+
+Mistral 5 Nano on integrated GPUs now packs large MXFP8 matrices once at load time. Decode and prefill read the same weights. The on-disk pack, weight allocation and arithmetic stay the same.
+
+This builds on #3261 by @{{USER:iiiuuuro}}. Compared with that path, Nano processed **3.7–4.4% more decode windows/s** on one GB10 with `--spec 4`. Plain conversation decode rose from **38.74 to 40.84 tokens/s**. Time to first token fell **5.5% at 29,681 tokens** and **5.1% at 118,631 tokens**.
+
+## Why
+
+In row order, each warp copies 512 bytes and one lane handles the remaining 16 bytes. A 16 × 512 tile puts the 8,192 code bytes together and the 256 scale bytes after them. One half-warp loads the scales for all 16 rows.
+
+Conversion borrows the window's score buffer before the first session starts. The draft subset gets ordinary rows back on demand, so there's no second 792 MiB target head. Full-vocabulary drafting keeps the head in row order for exact rescoring. Matrices that don't fit one stripe in scratch stay in row order too.
+
+## Change type

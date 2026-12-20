@@ -1,0 +1,15 @@
+## enron
+From: {{EMAIL:enron_update@concureworkplace.com}}
+Subject: <<Concur Expense Document>> - RD1702
+
+The following expense report is ready for approval:
+
+Employee Name: {{NAME:Opal T. Brown}}
+Status last changed by: {{NAME:Opal T. Brown}}
+Expense Report Name: RD1702
+Report Total: $780.10
+Amount Due Employee: $780.10
+
+
+To approve this expense report, click on the following link for Concur Expense.
+http://expensexms.enron.com

@@ -28,6 +28,8 @@ final class AppSettings: ObservableObject {
 
     // Lists: one entry per line (see `lines`).
     @Stored("targetApps") var targetAppsText = "# ChatGPT and Claude desktop apps\ncom.openai.chat\ncom.anthropic.claudefordesktop"
+    /// Browsers that mask the listed websites. A browser set to mask every website is in `targetApps` instead.
+    @Stored("targetBrowsers") var targetBrowsersText = ""
     @Stored("urlPatterns") var urlPatternsText = "chatgpt.com\nclaude.ai\ngemini.google.com"
     @Stored("customTerms") var customTermsText = ""
     @Stored("ignoreTerms") var ignoreTermsText = ""
@@ -83,6 +85,9 @@ final class AppSettings: ObservableObject {
     }
 
     var targetApps: [String] { Self.lines(targetAppsText) }
+    var targetBrowsers: [String] { Self.lines(targetBrowsersText) }
+    /// In either list: an app, or a browser added in Settings.
+    func isListed(_ bundleID: String) -> Bool { targetApps.contains(bundleID) || targetBrowsers.contains(bundleID) }
     var urlPatterns: [String] { Self.lines(urlPatternsText).map { $0.lowercased() } }
     var customTerms: [String] { Self.lines(customTermsText) }
     var ignoreTerms: [String] { Self.lines(ignoreTermsText) }

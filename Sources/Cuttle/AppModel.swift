@@ -153,6 +153,8 @@ final class AppModel: ObservableObject {
     /// Adds or removes the frontmost place (the popover's switch).
     func setMasking(_ on: Bool, for place: FrontmostPlace) {
         switch place.kind {
+        case .app where on && ContextDetector.isSupportedBrowser(place.bundleID):
+            addBrowser(bundleID: place.bundleID)   // a browser not added yet: listed websites
         case .app:
             if on { settings.addLine(place.bundleID, to: \.targetAppsText) }
             else { settings.removeLine(place.bundleID, from: \.targetAppsText) }
@@ -169,11 +171,30 @@ final class AppModel: ObservableObject {
         FrontmostTracker.shared.refresh()
     }
 
-    /// Asks each running supported browser for its tab URL, which also triggers macOS's Automation prompt.
+    /// Adds a browser chosen in Settings. Browsers that can report the open site mask the listed
+    /// websites; the others can only mask every paste, so they go in the app list.
+    func addBrowser(bundleID: String) {
+        setBrowser(bundleID: bundleID, allWebsites: !ContextDetector.isSupportedBrowser(bundleID))
+    }
+
+    /// Puts a browser in exactly one list: the app list (every website) or the browser list (listed websites).
+    func setBrowser(bundleID: String, allWebsites: Bool) {
+        settings.removeLine(bundleID, from: allWebsites ? \.targetBrowsersText : \.targetAppsText)
+        settings.addLine(bundleID, to: allWebsites ? \.targetAppsText : \.targetBrowsersText)
+        FrontmostTracker.shared.refresh()
+    }
+
+    func removeBrowser(bundleID: String) {
+        settings.removeLine(bundleID, from: \.targetBrowsersText)
+        settings.removeLine(bundleID, from: \.targetAppsText)
+        FrontmostTracker.shared.refresh()
+    }
+
+    /// Asks each running added browser for its tab URL, which also triggers macOS's Automation prompt.
     func requestBrowserAccess(done: @escaping (String) -> Void) {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-            .filter(ContextDetector.isSupportedBrowser).sorted()
-        guard !running.isEmpty else { return done("Open the browsers you use first, then check again.") }
+            .filter(settings.targetBrowsers.contains).sorted()
+        guard !running.isEmpty else { return done("Add your browsers under Apps & Sites and open them, then check again.") }
         var lines: [String: String] = [:]
         let group = DispatchGroup()
         for id in running {
@@ -205,7 +226,8 @@ final class AppModel: ObservableObject {
         return info
     }
 
-    /// Every installed browser: the known ones plus any app registered to open web links.
+    /// Every installed browser: the known ones plus any app registered to open web links. Offered
+    /// by the Browsers section's Add menu; a browser masks nothing until it's added.
     /// Ones Cuttle can read tabs from come first, then by name.
     var installedBrowsers: [String] {
         if let cachedBrowsers { return cachedBrowsers }

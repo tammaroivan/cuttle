@@ -120,7 +120,7 @@ The Cuttle icon is solid where a paste would be masked and faded where it wouldn
 ## Settings
 
 - **General**: unmask on copy, restoring the clipboard, when to forget masked values (after an hour, at the end of the day or when Cuttle quits), launch at login, update checks.
-- **Apps & Sites**: everywhere Cuttle masks. **Apps** mask every paste. **Browsers** lists each installed browser with **Listed websites** (only the sites under **Websites**) or **All websites**. **Add** takes a running app, any app from /Applications, or a website.
+- **Apps & Sites**: everywhere Cuttle masks. **Apps** mask every paste. **Browsers** mask nothing until you add them, then each is set to **Listed websites** (only the sites under **Websites**) or **All websites**. **Add** takes a running app, an installed browser, any app from /Applications, or a website.
 - **Masking**: names, emails, phones, addresses, birthdays, user IDs, government IDs, payment cards, IP addresses, secrets. Organisations and places are there too, off by default.
 - **Terms**: **Never mask** and **Always mask** lists for your company name, internal hostnames, client names.
 - **Advanced**: understanding code and logs, keeping email domains (`[EMAIL_1]@example.com`), what to do when a tab can't be read, the two shortcuts.

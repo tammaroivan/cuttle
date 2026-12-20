@@ -5,7 +5,7 @@ struct FrontmostPlace: Equatable {
     enum Kind: Equatable {
         case app
         case site(host: String, url: String)
-        /// A browser whose tab address can't be read (no AppleScript, or no Automation access).
+        /// An added browser whose tab address couldn't be read (no Automation access, or no window).
         case unreadableTab
     }
 
@@ -57,13 +57,12 @@ final class FrontmostTracker: ObservableObject {
         case .unreadableTab:
             if settings.targetApps.contains(place.bundleID) { return .allWebsites }
             if settings.urlPatterns.isEmpty { return .notInList }
-            // A supported browser whose lookup failed follows the setting; Firefox and co. paste normally.
-            let maskAnyway = ContextDetector.isSupportedBrowser(place.bundleID) && settings.maskWhenURLUnknown
-            return .unreadable(maskAnyway: maskAnyway)
+            return .unreadable(maskAnyway: settings.maskWhenURLUnknown)
         }
     }
 
-    /// Re-reads the frontmost app (the last one that isn't Cuttle) and, for a browser, its tab.
+    /// Re-reads the frontmost app (the last one that isn't Cuttle) and, for an added browser, its tab.
+    /// Browsers that aren't added are treated as plain apps, so Cuttle never asks them for their tab.
     func refresh() {
         guard let app = AppModel.shared.lastExternalApp, let id = app.bundleIdentifier else {
             place = nil
@@ -72,7 +71,8 @@ final class FrontmostTracker: ObservableObject {
         let name = app.localizedName ?? id
         generation += 1
         let current = generation
-        if ContextDetector.isSupportedBrowser(id) {
+        let readsTab = AppSettings.shared.isListed(id) && ContextDetector.isSupportedBrowser(id)
+        if readsTab {
             ContextDetector.currentURL(bundleID: id) { [weak self] url in
                 guard let self, current == self.generation else { return }
                 let host = url.flatMap { URL(string: $0)?.host }.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }
@@ -80,10 +80,9 @@ final class FrontmostTracker: ObservableObject {
                 self.set(FrontmostPlace(bundleID: id, appName: name, kind: kind))
             }
         } else {
-            set(FrontmostPlace(bundleID: id, appName: name,
-                               kind: ContextDetector.isUnreadableBrowser(id) ? .unreadableTab : .app))
+            set(FrontmostPlace(bundleID: id, appName: name, kind: .app))
         }
-        updatePolling(browserInFront: ContextDetector.isSupportedBrowser(id))
+        updatePolling(browserInFront: readsTab)
     }
 
     private func set(_ new: FrontmostPlace) {

@@ -37,6 +37,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create "${bins[@]}" -output "$APP/Contents/MacOS/Cuttle"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# The on-device name model (Create ML word tagger, ~1.5 MB). Without it the app uses NLTagger for names.
+[[ -d Resources/NameTagger.mlmodelc ]] && cp -R Resources/NameTagger.mlmodelc "$APP/Contents/Resources/"
 
 # macOS ties the Accessibility grant to the signature. Ad-hoc signatures change on every build, so the
 # grant has to be given again after each rebuild; a fixed identity (even self-signed) keeps it.

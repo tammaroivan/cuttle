@@ -36,6 +36,9 @@ final class PasteInterceptor {
     }
     private var lastPaste: LastPaste?
 
+    /// Forgets the last paste's original text (when Cuttle forgets its values).
+    func forgetLastPaste() { lastPaste = nil }
+
     private var runLoopSource: CFRunLoopSource?
     private static let keyEvents: CGEventMask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
 

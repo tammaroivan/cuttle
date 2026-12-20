@@ -1,0 +1,84 @@
+[
+  {
+    "metadataOutputVersion" : "3.0",
+    "shortDescription" : "This model is a word tagger (version 4) which tags en words according to set {NAME,O,ID,USER,ADDRESS}",
+    "outputSchema" : [
+      {
+        "valueType" : "String",
+        "isOptional" : "0",
+        "formattedType" : "Sequence (String 0...10000)",
+        "sizeRange" : "[0, 10000]",
+        "shortDescription" : "Token tags",
+        "type" : "Sequence",
+        "name" : "labels"
+      },
+      {
+        "valueType" : "Int64",
+        "isOptional" : "0",
+        "formattedType" : "Sequence (Int64 0...10000)",
+        "sizeRange" : "[0, 10000]",
+        "shortDescription" : "Token lengths",
+        "type" : "Sequence",
+        "name" : "lengths"
+      },
+      {
+        "valueType" : "Int64",
+        "isOptional" : "0",
+        "formattedType" : "Sequence (Int64 0...10000)",
+        "sizeRange" : "[0, 10000]",
+        "shortDescription" : "Token locations",
+        "type" : "Sequence",
+        "name" : "locations"
+      },
+      {
+        "valueType" : "String",
+        "isOptional" : "0",
+        "formattedType" : "Sequence (String 0...10000)",
+        "sizeRange" : "[0, 10000]",
+        "shortDescription" : "Tokens",
+        "type" : "Sequence",
+        "name" : "tokens"
+      }
+    ],
+    "modelParameters" : [
+
+    ],
+    "specificationVersion" : 8,
+    "isUpdatable" : "0",
+    "stateSchema" : [
+
+    ],
+    "availability" : {
+      "macOS" : "14.0",
+      "tvOS" : "17.0",
+      "visionOS" : "1.0",
+      "watchOS" : "10.0",
+      "iOS" : "17.0",
+      "macCatalyst" : "17.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_wordTagger"
+    },
+    "inputSchema" : [
+      {
+        "isOptional" : "0",
+        "formattedType" : "String",
+        "type" : "String",
+        "name" : "text",
+        "shortDescription" : "Input text"
+      }
+    ],
+    "classLabels" : [
+      "NAME",
+      "O",
+      "ID",
+      "USER",
+      "ADDRESS"
+    ],
+    "generatedClassName" : "bert_tagger_r4",
+    "userDefinedMetadata" : {
+
+    },
+    "method" : "predict"
+  }
+]

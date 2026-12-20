@@ -86,6 +86,7 @@ public struct PIIMatch: Sendable {
         case pattern    // regex (+ checksum)
         case system     // NSDataDetector
         case nlp        // NLTagger
+        case model      // the on-device name model (NameFinder)
         case custom     // "Always mask" list
         case recall     // another mention of a name or username found elsewhere
     }
@@ -115,6 +116,8 @@ public struct DetectorConfig: Sendable {
     public var knownUsers: [String]
     /// Mask values by the key, header or URL part they sit in (JSON, logfmt, .env, headers, DSNs…).
     public var fieldMasking: Bool
+    /// Finds names instead of NLTagger. Its names go through the same filters.
+    public var entityFinder: (any EntityFinder)?
 
     public init(kinds: Set<PIIKind> = PIIKind.defaultEnabled, customTerms: [String] = [], ignoreTerms: [String] = [],
                 knownNames: [String] = [], knownUsers: [String] = [], fieldMasking: Bool = true) {
@@ -146,6 +149,38 @@ public enum PIIDetector {
         #"|\bhf_[A-Za-z0-9]{30,}"# +                              // Hugging Face
         #"|\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,})"#  // JWT
     )
+    /// "@frostbyte can you check", "thanks @ana-petrova": a handle not glued to a word, path or address.
+    /// Who said it, in a pasted chat or review thread: "[19:03] sage_dev: yeah", "**ana-petrova** replied",
+    /// "jdelgado-ruiz commented on". Only handle-shaped names (lowercase, or with _ - or digits);
+    /// "Sarah Lee:" is left to the name finder.
+    private static let speakerRE = re(
+        #"^(?:(?:\[\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?\]|\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?)\s+<?@?([a-z0-9][\w.-]{2,38})>?:\s|(?:\*\*)?@?([a-z0-9][\w-]{2,38})(?:\*\*)?\s+(?:commented|replied|reviewed|approved these changes|requested changes|left a comment|mentioned this|opened this|closed this)\b)"#,
+        [.anchorsMatchLines])
+    private static let logWords: Set<String> = ["error", "warn", "warning", "info", "debug", "trace", "fatal", "notice", "critical", "note", "todo", "fixme", "server", "client", "you"]
+    /// Loads the word lists the name filters use (a few MB, ~30 ms), so the first paste doesn't.
+    public static func warmUp() { Lexicon.load() }
+
+    /// Not a person's handle: a bot ("@dependabot", "codesmith-bot"), a number, a shared account ("root", "admin").
+    static func isPersonHandle(_ handle: String) -> Bool {
+        !handle.lowercased().hasSuffix("bot") && !handle.allSatisfy(\.isNumber) && !FieldDetector.isGenericAccount(handle)
+    }
+    private static let handleRE = re(#"(?<![\w@./:+-])@([A-Za-z0-9][A-Za-z0-9_-]{1,38})(?![\w-]*[/(@])(?!\.[A-Za-z])"#, [.anchorsMatchLines])
+    /// Language annotations and at-rules that look like handles.
+    static let annotations: Set<String> = [
+        "override", "published", "objc", "mainactor", "available", "escaping", "discardableresult", "state",
+        "binding", "environment", "environmentobject", "observedobject", "stateobject", "observable", "main",
+        "testable", "inlinable", "frozen", "nonobjc", "ibaction", "iboutlet", "sendable", "autoclosure",
+        "deprecated", "suppresswarnings", "functionalinterface", "test", "before", "after", "param", "return",
+        "returns", "throws", "see", "since", "author", "example", "type", "typedef", "property", "media",
+        "import", "keyframes", "supports", "layer", "apply", "tailwind", "font", "charset", "include", "mixin",
+        "extend", "click", "submit", "input", "change", "staticmethod", "classmethod", "dataclass", "pytest",
+        "abstractmethod", "cached", "lru", "app", "router", "get", "post", "put", "delete", "patch",
+        "here", "channel", "everyone", "all", "latest", "next", "beta", "canary", "types", "babel", "angular",
+    ]
+    private static let prefixedIDRE = re(#"\b[A-Z]{2,5}-?\d{6,12}\b"#)
+    private static let memberAccessRE = re(#"[a-z]\.[A-Za-z]"#)
+    private static let isoDateRE = re(#"^\d{4}-\d{2}-\d{2}$"#)
+
     private static let cardRE = re(#"\b(?:\d[ -]?){12,18}\d\b"#)
     private static let ssnRE = re(#"\b\d{3}-\d{2}-\d{4}\b"#)
     private static let tfnRE = re(#"\b\d{3}[ -]?\d{3}[ -]?\d{3}\b"#)
@@ -207,17 +242,51 @@ public enum PIIDetector {
         scan(emailRE, .email) { !$0.lowercased().hasPrefix("git@") }
         scan(cardRE, .card, luhn)
         scan(ssnRE, .govID)
+        scan(prefixedIDRE, .govID) { id in
+            // Documents and devices, not people: invoices, orders, transactions, serials, standards.
+            let prefix = String(id.prefix { $0.isLetter })
+            return !["INV", "TXN", "TX", "ORD", "PO", "SKU", "SN", "REF", "BLD", "CVE", "ISO", "RFC", "PR", "SHA"].contains(prefix)
+        }
         scan(tfnRE, .govID, tfnValid)
         scan(medicareRE, .govID, medicareValid)
-        scan(ipv4RE, .ip)
+        // A network ("192.168.56.0/21") isn't anyone's address.
+        scan(ipv4RE, .ip) { ip in !ip.hasSuffix(".0") }
+        if kinds.contains(.user) {
+            for m in handleRE.matches(in: text, range: full) {
+                let handle = ns.substring(with: m.range(at: 1))
+                if !Self.isPersonHandle(handle) || annotations.contains(handle.lowercased()) { continue }
+                // At the start of a line a capitalised word is a decorator: "@MainActor", "@Test".
+                let lineStart = ns.lineRange(for: NSRange(location: m.range.location, length: 0)).location
+                let before = ns.substring(with: NSRange(location: lineStart, length: m.range.location - lineStart))
+                if before.allSatisfy(\.isWhitespace), handle.first?.isUppercase == true { continue }
+                add(m.range(at: 1), .user, .pattern)
+                userSeeds.append(handle)
+            }
+            for m in speakerRE.matches(in: text, range: full) {
+                let r = m.range(at: 1).location != NSNotFound ? m.range(at: 1) : m.range(at: 2)
+                let handle = ns.substring(with: r)
+                let lower = handle.lowercased()
+                if !Self.isPersonHandle(handle) || Self.notPeople.contains(lower) { continue }
+                // "[10:02] error: …" is a log line, not a speaker: a plain word needs to look like a handle.
+                if !handle.contains(where: { $0 == "_" || $0 == "-" || $0 == "." || $0.isNumber }), Lexicon.isEverydayWord(handle) || Self.logWords.contains(lower) { continue }
+                add(r, .user, .pattern)
+                userSeeds.append(handle)
+            }
+        }
 
         // 3. Apple's data detectors for phone numbers and postal addresses
         if let dd = dataDetector(phones: kinds.contains(.phone), addresses: kinds.contains(.address)) {
             for m in dd.matches(in: text, range: full) {
                 if m.resultType == .phoneNumber {
-                    if ns.substring(with: m.range).filter(\.isNumber).count >= 8 { add(m.range, .phone, .system) }
+                    let phone = ns.substring(with: m.range)
+                    // "2026-12-15" is a date.
+                    if phone.filter(\.isNumber).count >= 8,
+                       !FieldDetector.matches(isoDateRE, phone) {
+                        add(m.range, .phone, .system)
+                    }
                 } else if m.resultType == .address {
-                    add(m.range, .address, .system)
+                    // "Wichita, Kansas" is a city, not where someone lives: a street address has a number.
+                    if ns.substring(with: m.range).contains(where: \.isNumber) { add(m.range, .address, .system) }
                 }
             }
         }
@@ -227,25 +296,33 @@ public enum PIIDetector {
             for r in wholeWordRanges(of: term, in: text, caseInsensitive: true) { add(r, .custom, .custom) }
         }
 
-        // 5. Named entities via on-device NLTagger
+        // 5. Named entities: the name model if there is one, NLTagger otherwise (and for orgs, places)
         let wantNames = kinds.contains(.name), wantOrg = kinds.contains(.org), wantPlace = kinds.contains(.place)
         let lowercaseWords = wantNames ? Self.lowercaseWords(in: text) : []
-        if wantNames || wantOrg || wantPlace {
+        let modelNames = wantNames ? config.entityFinder?.entities(in: text)?.filter { $0.kind == .name }.map(\.range) : nil
+        let taggerNames = wantNames && modelNames == nil
+        func addName(_ r: NSRange, _ source: PIIMatch.Source) {
+            // "Benchmarks/corpus", "Sources/Cuttle/Keystrokes.swift": folder and file names aren't people.
+            // The model reads context, so it's trusted with "Dean Varnell/PDX/ECT" (a Lotus Notes address).
+            if source != .model && isPathPart(r, in: ns) { return }
+            // "AUD", "UTC", "NSW": a code read as a name.
+            if codes.contains(ns.substring(with: r)) { return }
+            for part in nameParts(r, in: ns, lowercaseWords: lowercaseWords) {
+                add(part, .name, source)
+                nameSeeds.append(ns.substring(with: part))
+            }
+        }
+        for r in modelNames ?? [] { addName(r, .model) }
+        if taggerNames || wantOrg || wantPlace {
             let tagger = NLTagger(tagSchemes: [.nameType])
             tagger.string = text
             let opts: NLTagger.Options = [.omitWhitespace, .omitPunctuation, .omitOther, .joinNames]
             tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType, options: opts) { tag, range in
                 let r = NSRange(range, in: text)
-                // "Benchmarks/corpus", "Sources/Cuttle/Keystrokes.swift": folder and file names aren't people.
                 if tag != nil && isPathPart(r, in: ns) { return true }
                 switch tag {
-                case .some(.personalName) where wantNames:
-                    // "AUD", "UTC", "NSW": NLTagger sometimes reads a code as a name.
-                    if codes.contains(String(text[range])) { return true }
-                    for part in nameParts(r, in: ns, lowercaseWords: lowercaseWords) {
-                        add(part, .name, .nlp)
-                        nameSeeds.append(ns.substring(with: part))
-                    }
+                case .some(.personalName) where taggerNames:
+                    addName(r, .nlp)
                 case .some(.organizationName) where wantOrg:
                     add(r, .org, .nlp)
                 case .some(.placeName) where wantPlace:
@@ -316,6 +393,9 @@ public enum PIIDetector {
         "grafana", "kibana", "jenkins", "bitbucket", "docker", "kubernetes", "postgres", "redis", "kafka", "xcode",
         "firefox", "safari", "chrome", "chromium", "zen", "librewolf", "vivaldi", "brave", "opera", "arc", "edge",
         "homebrew", "github", "gitlab",
+        // Weekday and month abbreviations: "Date: Thu Mar 7 16:44:02 2024".
+        "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+        "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
     ]
 
     /// Words that open a greeting or sign-off, not part of the name: "Hi Sarah", "Thanks Mark".
@@ -324,10 +404,13 @@ public enum PIIDetector {
     /// Every word written in lowercase somewhere in the text, plus its singular/plural.
     static func lowercaseWords(in text: String) -> Set<String> {
         var out = Set<String>()
-        for w in text.split(whereSeparator: { !$0.isLetter && $0 != "'" }) where w.count >= 3 && w.first!.isLowercase {
-            let s = String(w)
-            out.insert(s)
-            if s.hasSuffix("s") { out.insert(String(s.dropLast())) } else { out.insert(s + "s") }
+        // Not inside emails and URLs: "sarah.connor@example.com" doesn't make "Sarah" a common word.
+        for token in text.split(whereSeparator: \.isWhitespace) where !token.contains("@") && !token.contains("://") {
+            for w in token.split(whereSeparator: { !$0.isLetter && $0 != "'" }) where w.count >= 3 && w.first!.isLowercase {
+                let s = String(w)
+                out.insert(s)
+                if s.hasSuffix("s") { out.insert(String(s.dropLast())) } else { out.insert(s + "s") }
+            }
         }
         return out
     }
@@ -347,10 +430,15 @@ public enum PIIDetector {
     static func nameParts(_ r: NSRange, in ns: NSString, lowercaseWords: Set<String>) -> [NSRange] {
         let s = ns.substring(with: r)
         var parts: [NSRange] = []
-        var offset = 0
-        for line in s.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\t" || $0.isNewline }) {
-            let piece = String(line)
-            defer { offset += (piece as NSString).length + 1 }
+        // Pieces between tabs and line breaks, with their UTF-16 offsets ("\r\n" is two units, one Character).
+        let sub = s as NSString
+        var pieces: [(String, Int)] = []
+        var start = 0
+        for i in 0...sub.length where i == sub.length || [9, 10, 11, 12, 13, 0x85, 0x2028, 0x2029].contains(sub.character(at: i)) {
+            pieces.append((sub.substring(with: NSRange(location: start, length: i - start)), start))
+            start = i + 1
+        }
+        for (piece, offset) in pieces {
             // Words with their ranges inside the piece.
             var words: [(String, NSRange)] = []
             let p = piece as NSString
@@ -361,9 +449,21 @@ public enum PIIDetector {
                 while i < p.length, p.character(at: i) != 32 { i += 1 }
                 if i > start { words.append((p.substring(with: NSRange(location: start, length: i - start)), NSRange(location: start, length: i - start))) }
             }
-            while let first = words.first, isCommonWord(first.0, lowercaseWords: lowercaseWords) { words.removeFirst() }
-            while let last = words.last, isCommonWord(last.0, lowercaseWords: lowercaseWords) { words.removeLast() }
+            // Greetings and product names come off the ends ("Hi Sarah", "Quit Cuttle"). The lowercase
+            // test judges the whole name: "Will Turner" is a person even though "will" is a word.
+            while let first = words.first, isNamedThing(first.0) { words.removeFirst() }
+            while let last = words.last, isNamedThing(last.0) { words.removeLast() }
+            // A lone common word, or a name made only of them ("Quit Cuttle"), isn't a person.
+            // The lowercase test only means something for a capitalised word ("Hover" where the text also
+            // says "hover"): a name written in lowercase, as in "robin: is the demo at 3?", matches itself.
+            if !words.isEmpty, words.allSatisfy({ w in
+                isNamedThing(w.0) || (w.0.first?.isUppercase == true && lowercaseWords.contains(w.0.lowercased()))
+            }) { continue }
             guard let first = words.first, let last = words.last else { continue }
+            // Code, not a person: "inv.customerName", "user.firstName".
+            if words.contains(where: { FieldDetector.matches(memberAccessRE, $0.0) }) { continue }
+            // A lone everyday word the dictionary doesn't know as a name: "Grantor", "Notary", "Bank".
+            if words.count == 1, Lexicon.isEverydayWord(words[0].0.trimmingCharacters(in: .punctuationCharacters)) { continue }
             // A lone short all-caps word is an acronym: "DOB", "API".
             if words.count == 1, first.0.count <= 4, first.0 == first.0.uppercased() { continue }
             let lo = first.1.location, hi = last.1.location + last.1.length

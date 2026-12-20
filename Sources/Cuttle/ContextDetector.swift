@@ -70,7 +70,9 @@ enum ContextDetector {
 
     /// Calls `completion` on the main thread with the front tab's URL, or nil if it can't be read in time.
     static func currentURL(bundleID: String, timeout: TimeInterval = 1.5, completion: @escaping (String?) -> Void) {
-        guard let flavour = flavour(of: bundleID) else { return completion(nil) }
+        // The bundle ID goes into the script's text: only letters, digits, dots and hyphens.
+        guard bundleID.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }),
+              let flavour = flavour(of: bundleID) else { return completion(nil) }
         let tab = flavour == .safari ? "current tab" : "active tab"
         let source = "tell application id \"\(bundleID)\" to return URL of \(tab) of front window"
 

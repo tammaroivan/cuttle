@@ -123,7 +123,7 @@ private struct GeneralTab: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Cuttle").font(.system(size: 14, weight: .semibold))
                         HStack(spacing: 4) {
-                            Button("Version \(UpdateChecker.currentVersion)") { NSWorkspace.shared.open(UpdateChecker.releaseNotes) }
+                            Button("Version \(UpdateChecker.currentVersion)" + (UpdateChecker.nightlyBuild.map { " (nightly \($0))" } ?? "")) { NSWorkspace.shared.open(UpdateChecker.releaseNotes) }
                                 .buttonStyle(.plain)
                                 .help("What's new in this version")
                             if settings.checkForUpdates {

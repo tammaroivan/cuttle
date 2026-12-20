@@ -1,0 +1,28 @@
+name: Import signing certificate
+description: Puts the "Cuttle Self-Signed" certificate (from scripts/make-signing-cert.sh) in a temporary keychain for codesign.
+inputs:
+  p12:
+    description: base64 of build/signing/cuttle-signing.p12 (the SIGNING_P12 secret)
+    required: true
+  password:
+    description: its password (the SIGNING_P12_PASSWORD secret)
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        P12: ${{ inputs.p12 }}
+        P12_PASSWORD: ${{ inputs.password }}
+      run: |
+        [[ -n "$P12" ]] || { echo "SIGNING_P12 secret is missing (see scripts/make-signing-cert.sh)"; exit 1; }
+        KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+        KEYCHAIN_PASSWORD="$(uuidgen)"
+        echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+        security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security set-keychain-settings -lut 3600 "$KEYCHAIN"
+        security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -T /usr/bin/codesign -f pkcs12 -k "$KEYCHAIN"
+        security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+        security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+        rm "$RUNNER_TEMP/cert.p12"

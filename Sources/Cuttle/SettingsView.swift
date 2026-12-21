@@ -76,7 +76,7 @@ enum SettingsTab: CaseIterable {
         switch self {
         case .general: 420
         case .places: 560
-        case .masking: 640
+        case .masking: 560
         case .terms: 520
         case .advanced: 420
         }
@@ -344,8 +344,6 @@ private struct PlacesTab: View {
 
 // MARK: - Masking
 
-/// What gets masked, laid out by where it shows up, with a live preview at the top so every switch
-/// can be tried on real text.
 private struct MaskingTab: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var model: AppModel
@@ -353,272 +351,120 @@ private struct MaskingTab: View {
     var body: some View {
         Form {
             Section {
-                MaskPreview()
-            } header: {
-                Text("Try it")
-            } footer: {
-                Footnote("Type or paste anything to see what an AI app would get, with your settings. Nothing here is saved or sent.")
-            }
-
-            Section {
-                KindRow(.name, "Names", example: "Sarah Okafor, Dr. Chen") {
-                    SubtypeRow(.firstName, "First names on their own", detail: "\"ask Sarah\". Full names and surnames are always masked.")
+                KindRow(.name, "Names") {
+                    PartBox(.firstName, "First names alone", help: "\"ask Sarah\". Full names and surnames are always masked.")
                 }
-                KindRow(.user, "Usernames", example: "@sage_dev, /Users/jsmith, \"user_id\": 4821") {
-                    SubtypeRow(.handle, "@handles and chat speakers", detail: "@sage_dev, [19:03] sage_dev:")
-                    SubtypeRow(.account, "Account names and IDs", detail: "Home folders, user fields, /users/4821")
+                KindRow(.user, "Usernames") {
+                    PartBox(.handle, "@handles", help: "@sage_dev, and chat speakers like \"[19:03] sage_dev:\"")
+                    PartBox(.account, "Accounts", help: "Home folders, user fields, /users/4821")
                 }
-                KindRow(.email, "Emails", example: "sarah@example.com") {
-                    Picker("Replace", selection: $settings.keepEmailDomain) {
-                        Text("The whole address").tag(false)
-                        Text("Only the name, keep @domain").tag(true)
-                    }
-                    .pickerStyle(.menu)
-                    .padding(.leading, 20)
+                KindRow(.email, "Emails") {
+                    Toggle("Whole address", isOn: Binding(get: { !settings.keepEmailDomain }, set: { settings.keepEmailDomain = !$0 }))
+                        .help("Off keeps the domain: [EMAIL_1]@example.com")
                 }
-                KindRow(.phone, "Phone numbers", example: "+1 415 555 0132, 0491 570 156")
-                KindRow(.address, "Street addresses", example: "12 Rose St, Fitzroy VIC 3065")
-                KindRow(.dob, "Birthdays", example: "\"dob\": \"1988-04-12\"")
+                KindRow(.phone, "Phone numbers")
+                KindRow(.address, "Addresses")
+                KindRow(.dob, "Birthdays")
             } header: {
                 Text("People")
             } footer: {
-                NameDetectionStatus(state: model.nameDetection)
+                if let note = nameNote { Footnote(note) }
             }
 
             Section("Numbers") {
-                KindRow(.govID, "ID numbers", example: "SSN 123-45-6789, MRN-00482913") {
-                    SubtypeRow(.governmentID, "Government IDs", detail: "Social security, tax file and Medicare numbers, passports")
-                    SubtypeRow(.recordNumber, "Record and employee numbers", detail: "MRN-00482913, EMP204518")
+                KindRow(.govID, "ID numbers") {
+                    PartBox(.governmentID, "Government", help: "Social security, tax file and Medicare numbers, passports")
+                    PartBox(.recordNumber, "Records", help: "Record and employee numbers, like MRN-00482913")
                 }
-                KindRow(.card, "Payment cards", example: "4242 4242 4242 4242, checked with Luhn")
+                KindRow(.card, "Payment cards")
+            }
+
+            Section("Code") {
+                KindRow(.secret, "Secrets and API keys")
+                KindRow(.ip, "IP addresses") {
+                    PartBox(.privateIP, "Private", help: "192.168.x, 10.x, 172.16–31.x")
+                }
+                Toggle("Read labels in code and logs", isOn: $settings.fieldMasking)
+                    .help("Masks a value by its key, like \"email\": or PASSWORD=")
             }
 
             Section {
-                KindRow(.secret, "Secrets and API keys", example: "sk-…, ghp_…, PASSWORD=…, Bearer tokens")
-                KindRow(.ip, "IP addresses", example: "203.0.113.7") {
-                    SubtypeRow(.privateIP, "Private network addresses", detail: "192.168.x, 10.x, 172.16–31.x")
-                }
-                Toggle(isOn: $settings.fieldMasking) {
-                    Text("Read labels in code and logs")
-                    Text("Masks a value by its key, like \"email\": or PASSWORD=, even when it doesn't look like one")
-                }
-            } header: {
-                Text("Code and logs")
-            }
-
-            Section {
-                KindRow(.org, "Organisations", example: "Northwind Traders")
-                KindRow(.place, "Places", example: "Ballarat, Lake Tahoe")
+                KindRow(.org, "Organisations")
+                KindRow(.place, "Places")
             } header: {
                 Text("Optional")
             } footer: {
-                Footnote("Off by default: they often catch library and product names. For a client or project name, Always mask on the Terms tab works better.")
+                Footnote("Often catch product names.")
             }
+        }
+    }
+
+    /// Said only when names aren't coming from the on-device model.
+    private var nameNote: String? {
+        switch model.nameDetection {
+        case .model: nil
+        case .loading: "Loading the name model…"
+        case .downloading: "macOS is downloading the language model for names. Basic detection until then."
+        case .basic:
+            if #available(macOS 14, *) { "Basic name detection: the name model can't run on this Mac." }
+            else { "Basic name detection. The name model needs macOS 14." }
         }
     }
 }
 
-/// A kind's switch, with an example of what it catches, and its parts underneath while it's on.
+/// A kind's switch, with its parts as a row of checkboxes underneath while it's on.
 private struct KindRow<Parts: View>: View {
     @EnvironmentObject var settings: AppSettings
     let kind: PIIKind
     let title: String
-    let example: String
     let parts: Parts
 
-    init(_ kind: PIIKind, _ title: String, example: String, @ViewBuilder parts: () -> Parts) {
+    init(_ kind: PIIKind, _ title: String, @ViewBuilder parts: () -> Parts) {
         self.kind = kind
         self.title = title
-        self.example = example
         self.parts = parts()
     }
 
     var body: some View {
         let on = settings.enabledKinds.contains(kind)
-        Toggle(isOn: Binding(
-            get: { on },
-            set: { if $0 { settings.enabledKinds.insert(kind) } else { settings.enabledKinds.remove(kind) } }
-        )) {
-            Text(title)
-            Text(example)
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(title, isOn: Binding(
+                get: { on },
+                set: { if $0 { settings.enabledKinds.insert(kind) } else { settings.enabledKinds.remove(kind) } }
+            ))
+            if on && Parts.self != EmptyView.self {
+                HStack(spacing: 14) { parts }
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                    .foregroundStyle(.secondary)
+            }
         }
-        if on { parts }
     }
 }
 
 extension KindRow where Parts == EmptyView {
-    init(_ kind: PIIKind, _ title: String, example: String) {
-        self.init(kind, title, example: example) { EmptyView() }
-    }
+    init(_ kind: PIIKind, _ title: String) { self.init(kind, title) { EmptyView() } }
 }
 
-/// A checkbox under a kind: checked means masked.
-private struct SubtypeRow: View {
+/// A part of a kind: checked means masked.
+private struct PartBox: View {
     @EnvironmentObject var settings: AppSettings
     let subtype: PIISubtype
     let title: String
-    let detail: String
+    let help: String
 
-    init(_ subtype: PIISubtype, _ title: String, detail: String) {
+    init(_ subtype: PIISubtype, _ title: String, help: String) {
         self.subtype = subtype
         self.title = title
-        self.detail = detail
+        self.help = help
     }
 
     var body: some View {
-        Toggle(isOn: Binding(
+        Toggle(title, isOn: Binding(
             get: { !settings.excludedSubtypes.contains(subtype) },
             set: { if $0 { settings.excludedSubtypes.remove(subtype) } else { settings.excludedSubtypes.insert(subtype) } }
-        )) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
-            }
-        }
-        .toggleStyle(.checkbox)
-        .padding(.leading, 20)
-    }
-}
-
-/// Which name finder is in use: the model is the one the accuracy numbers are for.
-private struct NameDetectionStatus: View {
-    let state: AppModel.NameDetection
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Footnote(text).padding(.horizontal, -10)
-        }
-        .padding(.horizontal, 10)
-    }
-
-    private var color: Color {
-        switch state {
-        case .model: .green
-        case .loading, .downloading: .orange
-        case .basic: .secondary
-        }
-    }
-
-    private var text: String {
-        switch state {
-        case .model: "Names are found by the on-device name model."
-        case .loading: "Loading the on-device name model…"
-        case .downloading: "macOS is downloading the language model the name model needs. Until then, names are found by Apple's basic tagger, which misses more."
-        case .basic:
-            if #available(macOS 14, *) { "Names are found by Apple's basic tagger: the on-device name model can't run on this Mac." }
-            else { "Names are found by Apple's basic tagger. The on-device name model, which catches more, needs macOS 14." }
-        }
-    }
-}
-
-/// Masks the text as a paste would, with a throwaway vault, and shows the result with each placeholder
-/// highlighted. Runs off the main thread, a moment after the last change.
-private struct MaskPreview: View {
-    @EnvironmentObject var settings: AppSettings
-    @EnvironmentObject var model: AppModel
-    @State private var text = MaskPreview.sample
-    @State private var result: AttributedString?
-    @State private var summary = ""
-
-    static let sample = """
-        Hi Sarah, Dan Okafor (dan.okafor@example.com, +1 415 555 0132) says @sage_dev can deploy.
-        Patient MRN-00482913 seen at 12 Rose St, Fitzroy VIC 3065. OPENAI_API_KEY=sk-proj-4fQ9xT2mLw8vZr6bNc3Hd
-        curl -H "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0ODIxIn0.c2lnbmF0dXJl" http://192.168.1.20:8080/users/4821
-        """
-
-    /// Everything that changes the result; a change reruns it.
-    private struct Input: Equatable {
-        let text: String, kinds: Set<PIIKind>, excluded: Set<PIISubtype>, keepDomain: Bool, fields: Bool, custom: [String], ignore: [String]
-        let names: AppModel.NameDetection
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextEditor(text: $text)
-                .font(.system(size: 12))
-                .frame(height: 74)
-                .scrollContentBackground(.hidden)
-                .padding(6)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.primary.opacity(0.04)))
-                .accessibilityLabel("Text to try")
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "arrow.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                Text(summary).font(.system(size: 11)).foregroundStyle(.secondary)
-                Spacer()
-                if text != Self.sample {
-                    Button("Reset") { text = Self.sample }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(.secondary)
-                }
-            }
-            ScrollView {
-                Text(result ?? AttributedString(text))
-                    .font(.system(size: 12))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(height: 74)
-            .padding(6)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
-            .accessibilityLabel("What the AI app gets")
-        }
-        .task(id: input) { await run(input) }
-    }
-
-    private var input: Input {
-        Input(text: text, kinds: settings.enabledKinds, excluded: settings.excludedSubtypes, keepDomain: settings.keepEmailDomain,
-              fields: settings.fieldMasking, custom: settings.customTerms, ignore: settings.ignoreTerms, names: model.nameDetection)
-    }
-
-    private func run(_ input: Input) async {
-        try? await Task.sleep(nanoseconds: 200_000_000)
-        guard !Task.isCancelled else { return }
-        var options = settings.maskOptions
-        options.detector.entityFinder = model.entities
-        let text = input.text
-        let masked = await Task.detached(priority: .userInitiated) {
-            Masker(vault: Vault()) { options }.mask(text)
-        }.value
-        guard !Task.isCancelled else { return }
-        result = Self.highlight(masked)
-        let counts = masked.counts
-        summary = counts.isEmpty ? "Nothing to mask"
-            : counts.map { "\($0.count) \(Self.noun($0.kind, $0.count))" }.joined(separator: ", ")
-    }
-
-    /// The masked text with every placeholder tinted.
-    private static func highlight(_ r: MaskResult) -> AttributedString {
-        var out = AttributedString(r.text)
-        let placeholders = Set(r.items.map(\.placeholder))
-        for p in placeholders.sorted(by: { $0.count > $1.count }) {
-            var searchStart = out.startIndex
-            while searchStart < out.endIndex, let range = out[searchStart...].range(of: p) {
-                if out[range].backgroundColor == nil {
-                    out[range].backgroundColor = Color.accentColor.opacity(0.18)
-                    out[range].foregroundColor = Color.accentColor
-                }
-                searchStart = range.upperBound
-            }
-        }
-        return out
-    }
-
-    private static func noun(_ kind: PIIKind, _ n: Int) -> String {
-        let one: String = switch kind {
-        case .name: "name"
-        case .email: "email"
-        case .phone: "phone number"
-        case .address: "address"
-        case .user: "username"
-        case .dob: "birthday"
-        case .card: "card"
-        case .govID: "ID number"
-        case .ip: "IP address"
-        case .secret: "secret"
-        case .org: "organisation"
-        case .place: "place"
-        case .custom: "term"
-        }
-        return n == 1 ? one : (one.hasSuffix("s") ? one + "es" : one + "s")
+        ))
+        .help(help)
     }
 }
 

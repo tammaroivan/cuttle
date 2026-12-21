@@ -123,7 +123,7 @@ private struct GeneralTab: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Cuttle").font(.system(size: 14, weight: .semibold))
                         HStack(spacing: 4) {
-                            Button("Version \(UpdateChecker.currentVersion)" + (UpdateChecker.nightlyBuild.map { " (nightly \($0))" } ?? "")) { NSWorkspace.shared.open(UpdateChecker.releaseNotes) }
+                            Button("Version \(UpdateChecker.currentVersion)" + (UpdateChecker.nightlyDate.map { " (nightly \($0))" } ?? "")) { NSWorkspace.shared.open(UpdateChecker.releaseNotes) }
                                 .buttonStyle(.plain)
                                 .help("What's new in this version")
                             if settings.checkForUpdates {
@@ -173,6 +173,13 @@ private struct GeneralTab: View {
                 }
                 // Switching it on checks straight away.
                 .onChange(of: settings.checkForUpdates) { on in updates.checkIfDue(force: on) }
+                if settings.checkForUpdates {
+                    Toggle(isOn: $settings.includeNightlies) {
+                        Text("Include nightly builds")
+                        Text("Builds of work in progress, for trying changes before they're released")
+                    }
+                    .onChange(of: settings.includeNightlies) { _ in updates.checkIfDue(force: true) }
+                }
             }
         }
     }

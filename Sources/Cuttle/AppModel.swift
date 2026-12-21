@@ -23,6 +23,23 @@ final class AppModel: ObservableObject {
         return options
     }
 
+    /// How names are found right now, for Settings → Masking.
+    enum NameDetection {
+        case loading, model, downloading
+        /// NLTagger: macOS 13, or the model can't run here.
+        case basic
+    }
+    @Published private(set) var nameDetection: NameDetection = AppModel.hasNameModel ? .loading : .basic
+
+    private static var hasNameModel: Bool {
+        guard #available(macOS 14, *) else { return false }
+        return Bundle.main.url(forResource: "NameTagger", withExtension: "mlmodelc") != nil
+    }
+
+    nonisolated private static func report(_ state: NameDetection) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { AppModel.shared.nameDetection = state } }
+    }
+
     private static func loadNameModel() -> EntityCache? {
         DispatchQueue.global(qos: .utility).async { PIIDetector.warmUp() }
         guard #available(macOS 14, *),
@@ -33,19 +50,28 @@ final class AppModel: ObservableObject {
                 // Loading the embedding takes ~200 ms: do it now, not on the first paste.
                 if model.warmUp() {
                     Logger.cuttle.info("Name model ready")
+                    report(.model)
                 } else if let embedding = NLContextualEmbedding(script: .latin), !embedding.hasAvailableAssets {
                     // The model sits on macOS's multilingual BERT embedding. Most Macs have it; if this one
                     // doesn't, macOS downloads it in the background and NLTagger finds names until then.
                     Logger.cuttle.info("Name model waiting for the BERT embedding download; using NLTagger meanwhile")
+                    report(.downloading)
                     embedding.requestAssets { result, _ in
-                        if result == .available, model.warmUp() { Logger.cuttle.info("Name model ready (embedding downloaded)") }
+                        if result == .available, model.warmUp() {
+                            Logger.cuttle.info("Name model ready (embedding downloaded)")
+                            report(.model)
+                        } else {
+                            report(.basic)
+                        }
                     }
                 } else {
                     Logger.cuttle.info("Name model can't run; using NLTagger")
+                    report(.basic)
                 }
                 return model
             } catch {
                 Logger.cuttle.error("Name model failed to load: \(error.localizedDescription, privacy: .public)")
+                report(.basic)
                 return nil
             }
         })

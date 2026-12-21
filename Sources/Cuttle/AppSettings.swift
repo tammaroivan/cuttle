@@ -39,6 +39,10 @@ final class AppSettings: ObservableObject {
     @Published var enabledKinds: Set<PIIKind> {
         didSet { UserDefaults.standard.set(enabledKinds.map(\.rawValue), forKey: "enabledKinds") }
     }
+    /// Parts of enabled kinds left alone (Masking → the checkboxes under a kind). None by default.
+    @Published var excludedSubtypes: Set<PIISubtype> {
+        didSet { UserDefaults.standard.set(excludedSubtypes.map(\.rawValue), forKey: "excludedSubtypes") }
+    }
 
     private init() {
         let d = UserDefaults.standard
@@ -48,6 +52,7 @@ final class AppSettings: ObservableObject {
         }
         d.removeObject(forKey: "enabled")
         d.removeObject(forKey: "showToast")
+        excludedSubtypes = Set((d.stringArray(forKey: "excludedSubtypes") ?? []).compactMap(PIISubtype.init(rawValue:)))
         let saved = d.stringArray(forKey: "enabledKinds").map { Set($0.compactMap(PIIKind.init(rawValue:))) }
         enabledKinds = saved ?? PIIKind.defaultEnabled
         // Kinds that didn't exist when the user last saved their choices start enabled.
@@ -72,18 +77,10 @@ final class AppSettings: ObservableObject {
         set { forgetPolicyRaw = newValue.rawValue }
     }
 
-    /// Kinds offered under What to mask, grouped as in Settings.
-    static let kindGroups: [(title: String, kinds: [PIIKind])] = [
-        ("Personal", [.name, .email, .phone, .address, .dob]),
-        ("Identifiers", [.user, .govID, .card]),
-        ("Technical", [.ip, .secret]),
-        ("Optional", [.org, .place]),
-    ]
-
     var maskOptions: MaskOptions {
-        MaskOptions(detector: DetectorConfig(kinds: enabledKinds, customTerms: customTerms, ignoreTerms: ignoreTerms,
-                                             fieldMasking: fieldMasking),
-                    keepEmailDomain: keepEmailDomain)
+        var detector = DetectorConfig(kinds: enabledKinds, customTerms: customTerms, ignoreTerms: ignoreTerms, fieldMasking: fieldMasking)
+        detector.excluded = excludedSubtypes
+        return MaskOptions(detector: detector, keepEmailDomain: keepEmailDomain)
     }
 
     var targetApps: [String] { Self.lines(targetAppsText) }

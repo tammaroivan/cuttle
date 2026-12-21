@@ -24,10 +24,10 @@ public enum PIIKind: String, CaseIterable, Identifiable, Sendable {
         case .email: return "Email addresses"
         case .phone: return "Phone numbers"
         case .address: return "Street addresses and postcodes"
-        case .user: return "Usernames and user IDs (fields, home paths, /users/123)"
+        case .user: return "Usernames: @handles, chat speakers, account names and IDs"
         case .dob: return "Dates of birth"
         case .card: return "Credit card numbers (Luhn-checked)"
-        case .govID: return "Gov IDs (US SSN, AU TFN, AU Medicare, passport fields)"
+        case .govID: return "ID numbers: government IDs, record and employee numbers"
         case .ip: return "IP addresses"
         case .secret: return "Passwords, API keys, tokens, Authorization headers, private keys"
         case .org: return "Organisation names (noisy)"
@@ -42,10 +42,10 @@ public enum PIIKind: String, CaseIterable, Identifiable, Sendable {
         case .email: return "Emails"
         case .phone: return "Phones"
         case .address: return "Addresses"
-        case .user: return "User IDs"
+        case .user: return "Usernames"
         case .dob: return "Birthdays"
         case .card: return "Cards"
-        case .govID: return "Gov IDs"
+        case .govID: return "IDs"
         case .ip: return "IPs"
         case .secret: return "Secrets"
         case .org: return "Orgs"
@@ -79,6 +79,53 @@ public enum PIIKind: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Part of a kind that can be left out on its own (Settings → Masking). Everything is masked by default.
+public enum PIISubtype: String, CaseIterable, Identifiable, Sendable {
+    /// A known first name on its own, outside a field: "ask Sarah". Full names and surnames are still masked.
+    case firstName
+    /// "@sage_dev", "[19:03] sage_dev:", "**ana-petrova** replied".
+    case handle
+    /// Usernames from fields, home paths and URLs: `"user_id": 4821`, `/Users/jsmith`, `/users/123`.
+    case account
+    /// SSNs, tax file and Medicare numbers, passport fields.
+    case governmentID
+    /// Letter-prefixed record numbers: `MRN-00482913`, `EMP204518`.
+    case recordNumber
+    /// 10.x, 172.16–31.x, 192.168.x, 127.x, 169.254.x.
+    case privateIP
+
+    public var id: String { rawValue }
+
+    public var kind: PIIKind {
+        switch self {
+        case .firstName: .name
+        case .handle, .account: .user
+        case .governmentID, .recordNumber: .govID
+        case .privateIP: .ip
+        }
+    }
+
+    /// The part a match belongs to when its kind and text say so. Handles and record numbers are set where they're found.
+    static func of(kind: PIIKind, text: String, source: PIIMatch.Source) -> PIISubtype? {
+        switch kind {
+        case .name:
+            // A field's value isn't one: "first_name" next to "last_name" would otherwise give the name away.
+            source != .field && !text.contains(where: \.isWhitespace) && Lexicon.isFirstName(text) ? .firstName : nil
+        case .user: .account
+        case .govID: .governmentID
+        case .ip: isPrivateIP(text) ? .privateIP : nil
+        default: nil
+        }
+    }
+
+    static func isPrivateIP(_ ip: String) -> Bool {
+        let o = ip.split(separator: ".").compactMap { Int($0) }
+        guard o.count == 4 else { return false }
+        return o[0] == 10 || o[0] == 127 || (o[0] == 192 && o[1] == 168) || (o[0] == 172 && (16...31).contains(o[1]))
+            || (o[0] == 169 && o[1] == 254)
+    }
+}
+
 public struct PIIMatch: Sendable {
     /// How a match was found. Field matches outrank guesses that overlap them.
     public enum Source: String, Sendable {
@@ -95,12 +142,15 @@ public struct PIIMatch: Sendable {
     public let kind: PIIKind
     public let text: String
     public let source: Source
+    /// Which part of the kind this is, where the kind has parts that can be left out.
+    public let subtype: PIISubtype?
 
-    public init(range: NSRange, kind: PIIKind, text: String, source: Source) {
+    public init(range: NSRange, kind: PIIKind, text: String, source: Source, subtype: PIISubtype? = nil) {
         self.range = range
         self.kind = kind
         self.text = text
         self.source = source
+        self.subtype = subtype ?? PIISubtype.of(kind: kind, text: text, source: source)
     }
 
     var rank: Int { kind.priority + (source == .field ? 1000 : 0) }
@@ -118,6 +168,8 @@ public struct DetectorConfig: Sendable {
     public var fieldMasking: Bool
     /// Finds names instead of NLTagger. Its names go through the same filters.
     public var entityFinder: (any EntityFinder)?
+    /// Parts of the enabled kinds to leave alone.
+    public var excluded: Set<PIISubtype> = []
 
     public init(kinds: Set<PIIKind> = PIIKind.defaultEnabled, customTerms: [String] = [], ignoreTerms: [String] = [],
                 knownNames: [String] = [], knownUsers: [String] = [], fieldMasking: Bool = true) {
@@ -210,21 +262,23 @@ public enum PIIDetector {
         let ns = text as NSString
         let full = NSRange(text.startIndex..., in: text)
         let kinds = config.kinds
+        let excluded = config.excluded
         var candidates: [PIIMatch] = []
         var nameSeeds: [String] = config.knownNames
         var exactNameSeeds: [String] = []   // from fields: matched in their own case too, even lowercase
         var userSeeds: [String] = config.knownUsers
+        var handles = Set<String>()   // user seeds that came from @handles and chat speakers
 
-        func add(_ r: NSRange, _ kind: PIIKind, _ source: PIIMatch.Source) {
+        func add(_ r: NSRange, _ kind: PIIKind, _ source: PIIMatch.Source, _ subtype: PIISubtype? = nil) {
             guard r.location != NSNotFound, r.length > 0, kinds.contains(kind) || kind == .custom else { return }
-            candidates.append(PIIMatch(range: r, kind: kind, text: ns.substring(with: r), source: source))
+            candidates.append(PIIMatch(range: r, kind: kind, text: ns.substring(with: r), source: source, subtype: subtype))
         }
 
-        func scan(_ regex: NSRegularExpression, _ kind: PIIKind, _ valid: ((String) -> Bool)? = nil) {
+        func scan(_ regex: NSRegularExpression, _ kind: PIIKind, subtype: PIISubtype? = nil, _ valid: ((String) -> Bool)? = nil) {
             guard kinds.contains(kind) else { return }
             for m in regex.matches(in: text, range: full) {
                 let s = ns.substring(with: m.range)
-                if valid?(s) ?? true { add(m.range, kind, .pattern) }
+                if valid?(s) ?? true { add(m.range, kind, .pattern, subtype) }
             }
         }
 
@@ -242,13 +296,13 @@ public enum PIIDetector {
         scan(emailRE, .email) { !$0.lowercased().hasPrefix("git@") }
         scan(cardRE, .card, luhn)
         scan(ssnRE, .govID)
-        scan(prefixedIDRE, .govID) { id in
+        scan(tfnRE, .govID, tfnValid)
+        scan(medicareRE, .govID, medicareValid)
+        scan(prefixedIDRE, .govID, subtype: .recordNumber) { id in
             // Documents and devices, not people: invoices, orders, transactions, serials, standards.
             let prefix = String(id.prefix { $0.isLetter })
             return !["INV", "TXN", "TX", "ORD", "PO", "SKU", "SN", "REF", "BLD", "CVE", "ISO", "RFC", "PR", "SHA"].contains(prefix)
         }
-        scan(tfnRE, .govID, tfnValid)
-        scan(medicareRE, .govID, medicareValid)
         // A network ("192.168.56.0/21") isn't anyone's address.
         scan(ipv4RE, .ip) { ip in !ip.hasSuffix(".0") }
         if kinds.contains(.user) {
@@ -259,8 +313,9 @@ public enum PIIDetector {
                 let lineStart = ns.lineRange(for: NSRange(location: m.range.location, length: 0)).location
                 let before = ns.substring(with: NSRange(location: lineStart, length: m.range.location - lineStart))
                 if before.allSatisfy(\.isWhitespace), handle.first?.isUppercase == true { continue }
-                add(m.range(at: 1), .user, .pattern)
+                add(m.range(at: 1), .user, .pattern, .handle)
                 userSeeds.append(handle)
+                handles.insert(handle)
             }
             for m in speakerRE.matches(in: text, range: full) {
                 let r = m.range(at: 1).location != NSNotFound ? m.range(at: 1) : m.range(at: 2)
@@ -269,8 +324,9 @@ public enum PIIDetector {
                 if !Self.isPersonHandle(handle) || Self.notPeople.contains(lower) { continue }
                 // "[10:02] error: …" is a log line, not a speaker: a plain word needs to look like a handle.
                 if !handle.contains(where: { $0 == "_" || $0 == "-" || $0 == "." || $0.isNumber }), Lexicon.isEverydayWord(handle) || Self.logWords.contains(lower) { continue }
-                add(r, .user, .pattern)
+                add(r, .user, .pattern, .handle)
                 userSeeds.append(handle)
+                handles.insert(handle)
             }
         }
 
@@ -370,17 +426,19 @@ public enum PIIDetector {
         if kinds.contains(.user) {
             let users = Set(userSeeds.filter { $0.count >= 4 && !FieldDetector.isGenericAccount($0) && !$0.allSatisfy(\.isNumber) })
             for u in users {
-                for r in wholeWordRanges(of: u, in: text, caseInsensitive: false) { add(r, .user, .recall) }
+                for r in wholeWordRanges(of: u, in: text, caseInsensitive: false) { add(r, .user, .recall, handles.contains(u) ? .handle : nil) }
             }
         }
 
-        // 7. Never-mask list
+        // 7. Never-mask list, then the parts of kinds that are switched off
         let ignore = Set(config.ignoreTerms.map { $0.lowercased() })
         if !ignore.isEmpty {
             candidates.removeAll { ignore.contains($0.text.lowercased()) }
         }
 
-        return resolveOverlaps(candidates)
+        // After overlaps, so a kept "123-45-6789" doesn't come back as a phone number.
+        let resolved = resolveOverlaps(candidates)
+        return excluded.isEmpty ? resolved : resolved.filter { $0.subtype.map { !excluded.contains($0) } ?? true }
     }
 
     // MARK: - Helpers

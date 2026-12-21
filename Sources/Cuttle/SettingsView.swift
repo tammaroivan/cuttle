@@ -76,9 +76,9 @@ enum SettingsTab: CaseIterable {
         switch self {
         case .general: 420
         case .places: 560
-        case .masking: 560
+        case .masking: 640
         case .terms: 520
-        case .advanced: 520
+        case .advanced: 420
         }
     }
 
@@ -344,49 +344,281 @@ private struct PlacesTab: View {
 
 // MARK: - Masking
 
+/// What gets masked, laid out by where it shows up, with a live preview at the top so every switch
+/// can be tried on real text.
 private struct MaskingTab: View {
     @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var model: AppModel
 
     var body: some View {
         Form {
-            ForEach(AppSettings.kindGroups, id: \.title) { group in
-                Section {
-                    ForEach(group.kinds) { kind in
-                        Toggle(Self.label(kind), isOn: Binding(
-                            get: { settings.enabledKinds.contains(kind) },
-                            set: { on in
-                                if on { settings.enabledKinds.insert(kind) } else { settings.enabledKinds.remove(kind) }
-                            }
-                        ))
-                        .help(kind.displayName)
-                    }
-                } header: {
-                    Text(group.title)
-                } footer: {
-                    if group.title == "Optional" {
-                        Footnote("Organisations and places are off by default because they often catch library and product names.")
-                    }
+            Section {
+                MaskPreview()
+            } header: {
+                Text("Try it")
+            } footer: {
+                Footnote("Type or paste anything to see what an AI app would get, with your settings. Nothing here is saved or sent.")
+            }
+
+            Section {
+                KindRow(.name, "Names", example: "Sarah Okafor, Dr. Chen") {
+                    SubtypeRow(.firstName, "First names on their own", detail: "\"ask Sarah\". Full names and surnames are always masked.")
                 }
+                KindRow(.user, "Usernames", example: "@sage_dev, /Users/jsmith, \"user_id\": 4821") {
+                    SubtypeRow(.handle, "@handles and chat speakers", detail: "@sage_dev, [19:03] sage_dev:")
+                    SubtypeRow(.account, "Account names and IDs", detail: "Home folders, user fields, /users/4821")
+                }
+                KindRow(.email, "Emails", example: "sarah@example.com") {
+                    Picker("Replace", selection: $settings.keepEmailDomain) {
+                        Text("The whole address").tag(false)
+                        Text("Only the name, keep @domain").tag(true)
+                    }
+                    .pickerStyle(.menu)
+                    .padding(.leading, 20)
+                }
+                KindRow(.phone, "Phone numbers", example: "+1 415 555 0132, 0491 570 156")
+                KindRow(.address, "Street addresses", example: "12 Rose St, Fitzroy VIC 3065")
+                KindRow(.dob, "Birthdays", example: "\"dob\": \"1988-04-12\"")
+            } header: {
+                Text("People")
+            } footer: {
+                NameDetectionStatus(state: model.nameDetection)
+            }
+
+            Section("Numbers") {
+                KindRow(.govID, "ID numbers", example: "SSN 123-45-6789, MRN-00482913") {
+                    SubtypeRow(.governmentID, "Government IDs", detail: "Social security, tax file and Medicare numbers, passports")
+                    SubtypeRow(.recordNumber, "Record and employee numbers", detail: "MRN-00482913, EMP204518")
+                }
+                KindRow(.card, "Payment cards", example: "4242 4242 4242 4242, checked with Luhn")
+            }
+
+            Section {
+                KindRow(.secret, "Secrets and API keys", example: "sk-…, ghp_…, PASSWORD=…, Bearer tokens")
+                KindRow(.ip, "IP addresses", example: "203.0.113.7") {
+                    SubtypeRow(.privateIP, "Private network addresses", detail: "192.168.x, 10.x, 172.16–31.x")
+                }
+                Toggle(isOn: $settings.fieldMasking) {
+                    Text("Read labels in code and logs")
+                    Text("Masks a value by its key, like \"email\": or PASSWORD=, even when it doesn't look like one")
+                }
+            } header: {
+                Text("Code and logs")
+            }
+
+            Section {
+                KindRow(.org, "Organisations", example: "Northwind Traders")
+                KindRow(.place, "Places", example: "Ballarat, Lake Tahoe")
+            } header: {
+                Text("Optional")
+            } footer: {
+                Footnote("Off by default: they often catch library and product names. For a client or project name, Always mask on the Terms tab works better.")
             }
         }
     }
+}
 
-    static func label(_ kind: PIIKind) -> String {
-        switch kind {
-        case .name: "Names"
-        case .email: "Emails"
-        case .phone: "Phones"
-        case .address: "Addresses"
-        case .dob: "Birthdays"
-        case .user: "User IDs"
-        case .govID: "Government IDs"
-        case .card: "Payment cards"
-        case .ip: "IP addresses"
-        case .secret: "Secrets and API keys"
-        case .org: "Organisations"
-        case .place: "Places"
-        case .custom: "Custom terms"
+/// A kind's switch, with an example of what it catches, and its parts underneath while it's on.
+private struct KindRow<Parts: View>: View {
+    @EnvironmentObject var settings: AppSettings
+    let kind: PIIKind
+    let title: String
+    let example: String
+    let parts: Parts
+
+    init(_ kind: PIIKind, _ title: String, example: String, @ViewBuilder parts: () -> Parts) {
+        self.kind = kind
+        self.title = title
+        self.example = example
+        self.parts = parts()
+    }
+
+    var body: some View {
+        let on = settings.enabledKinds.contains(kind)
+        Toggle(isOn: Binding(
+            get: { on },
+            set: { if $0 { settings.enabledKinds.insert(kind) } else { settings.enabledKinds.remove(kind) } }
+        )) {
+            Text(title)
+            Text(example)
         }
+        if on { parts }
+    }
+}
+
+extension KindRow where Parts == EmptyView {
+    init(_ kind: PIIKind, _ title: String, example: String) {
+        self.init(kind, title, example: example) { EmptyView() }
+    }
+}
+
+/// A checkbox under a kind: checked means masked.
+private struct SubtypeRow: View {
+    @EnvironmentObject var settings: AppSettings
+    let subtype: PIISubtype
+    let title: String
+    let detail: String
+
+    init(_ subtype: PIISubtype, _ title: String, detail: String) {
+        self.subtype = subtype
+        self.title = title
+        self.detail = detail
+    }
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { !settings.excludedSubtypes.contains(subtype) },
+            set: { if $0 { settings.excludedSubtypes.remove(subtype) } else { settings.excludedSubtypes.insert(subtype) } }
+        )) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+        }
+        .toggleStyle(.checkbox)
+        .padding(.leading, 20)
+    }
+}
+
+/// Which name finder is in use: the model is the one the accuracy numbers are for.
+private struct NameDetectionStatus: View {
+    let state: AppModel.NameDetection
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Footnote(text).padding(.horizontal, -10)
+        }
+        .padding(.horizontal, 10)
+    }
+
+    private var color: Color {
+        switch state {
+        case .model: .green
+        case .loading, .downloading: .orange
+        case .basic: .secondary
+        }
+    }
+
+    private var text: String {
+        switch state {
+        case .model: "Names are found by the on-device name model."
+        case .loading: "Loading the on-device name model…"
+        case .downloading: "macOS is downloading the language model the name model needs. Until then, names are found by Apple's basic tagger, which misses more."
+        case .basic:
+            if #available(macOS 14, *) { "Names are found by Apple's basic tagger: the on-device name model can't run on this Mac." }
+            else { "Names are found by Apple's basic tagger. The on-device name model, which catches more, needs macOS 14." }
+        }
+    }
+}
+
+/// Masks the text as a paste would, with a throwaway vault, and shows the result with each placeholder
+/// highlighted. Runs off the main thread, a moment after the last change.
+private struct MaskPreview: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var model: AppModel
+    @State private var text = MaskPreview.sample
+    @State private var result: AttributedString?
+    @State private var summary = ""
+
+    static let sample = """
+        Hi Sarah, Dan Okafor (dan.okafor@example.com, +1 415 555 0132) says @sage_dev can deploy.
+        Patient MRN-00482913 seen at 12 Rose St, Fitzroy VIC 3065. OPENAI_API_KEY=sk-proj-4fQ9xT2mLw8vZr6bNc3Hd
+        curl -H "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0ODIxIn0.c2lnbmF0dXJl" http://192.168.1.20:8080/users/4821
+        """
+
+    /// Everything that changes the result; a change reruns it.
+    private struct Input: Equatable {
+        let text: String, kinds: Set<PIIKind>, excluded: Set<PIISubtype>, keepDomain: Bool, fields: Bool, custom: [String], ignore: [String]
+        let names: AppModel.NameDetection
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextEditor(text: $text)
+                .font(.system(size: 12))
+                .frame(height: 74)
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.primary.opacity(0.04)))
+                .accessibilityLabel("Text to try")
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "arrow.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Text(summary).font(.system(size: 11)).foregroundStyle(.secondary)
+                Spacer()
+                if text != Self.sample {
+                    Button("Reset") { text = Self.sample }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+            }
+            ScrollView {
+                Text(result ?? AttributedString(text))
+                    .font(.system(size: 12))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 74)
+            .padding(6)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
+            .accessibilityLabel("What the AI app gets")
+        }
+        .task(id: input) { await run(input) }
+    }
+
+    private var input: Input {
+        Input(text: text, kinds: settings.enabledKinds, excluded: settings.excludedSubtypes, keepDomain: settings.keepEmailDomain,
+              fields: settings.fieldMasking, custom: settings.customTerms, ignore: settings.ignoreTerms, names: model.nameDetection)
+    }
+
+    private func run(_ input: Input) async {
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        guard !Task.isCancelled else { return }
+        var options = settings.maskOptions
+        options.detector.entityFinder = model.entities
+        let text = input.text
+        let masked = await Task.detached(priority: .userInitiated) {
+            Masker(vault: Vault()) { options }.mask(text)
+        }.value
+        guard !Task.isCancelled else { return }
+        result = Self.highlight(masked)
+        let counts = masked.counts
+        summary = counts.isEmpty ? "Nothing to mask"
+            : counts.map { "\($0.count) \(Self.noun($0.kind, $0.count))" }.joined(separator: ", ")
+    }
+
+    /// The masked text with every placeholder tinted.
+    private static func highlight(_ r: MaskResult) -> AttributedString {
+        var out = AttributedString(r.text)
+        let placeholders = Set(r.items.map(\.placeholder))
+        for p in placeholders.sorted(by: { $0.count > $1.count }) {
+            var searchStart = out.startIndex
+            while searchStart < out.endIndex, let range = out[searchStart...].range(of: p) {
+                if out[range].backgroundColor == nil {
+                    out[range].backgroundColor = Color.accentColor.opacity(0.18)
+                    out[range].foregroundColor = Color.accentColor
+                }
+                searchStart = range.upperBound
+            }
+        }
+        return out
+    }
+
+    private static func noun(_ kind: PIIKind, _ n: Int) -> String {
+        let one: String = switch kind {
+        case .name: "name"
+        case .email: "email"
+        case .phone: "phone number"
+        case .address: "address"
+        case .user: "username"
+        case .dob: "birthday"
+        case .card: "card"
+        case .govID: "ID number"
+        case .ip: "IP address"
+        case .secret: "secret"
+        case .org: "organisation"
+        case .place: "place"
+        case .custom: "term"
+        }
+        return n == 1 ? one : (one.hasSuffix("s") ? one + "es" : one + "s")
     }
 }
 
@@ -472,17 +704,6 @@ private struct AdvancedTab: View {
 
     var body: some View {
         Form {
-            Section("Detection") {
-                Toggle(isOn: $settings.fieldMasking) {
-                    Text("Understand code and logs")
-                    Text("Masks values by their label, like \"email\": or PASSWORD=")
-                }
-                Toggle(isOn: $settings.keepEmailDomain) {
-                    Text("Keep email domains")
-                    Text(settings.keepEmailDomain ? "[EMAIL_1]@gmail.com" : "[EMAIL_1]").font(.system(.caption, design: .monospaced))
-                }
-            }
-
             Section {
                 Picker("When a tab can't be read", selection: $settings.maskWhenURLUnknown) {
                     Text("Mask anyway").tag(true)

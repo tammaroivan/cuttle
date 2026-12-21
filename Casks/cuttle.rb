@@ -14,6 +14,7 @@ cask "cuttle" do
     strategy :github_latest
   end
 
+  conflicts_with cask: "cuttle@nightly"
   depends_on macos: :ventura
 
   app "Cuttle.app"

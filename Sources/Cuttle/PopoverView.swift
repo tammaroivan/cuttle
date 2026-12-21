@@ -129,7 +129,7 @@ struct PopoverView: View {
 
     private func updateNotice(_ update: UpdateChecker.Release) -> some View {
         notice(icon: "arrow.down.circle.fill", tint: .accentColor,
-               text: updates.installedWithHomebrew && !update.isNightly
+               text: updates.brewCommand(for: update) != nil
                    ? "Cuttle \(update.version) is available. Copy the update command and paste it into Terminal."
                    : "Cuttle \(update.version) is available.") {
             UpdateButton(update: update)
@@ -157,13 +157,13 @@ struct UpdateButton: View {
     @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
-        if updates.installedWithHomebrew && !update.isNightly {   // the cask only has releases
+        if let command = updates.brewCommand(for: update) {
             Button("Copy") {
-                ClipboardWatcher.shared.write(UpdateChecker.brewCommand)
+                ClipboardWatcher.shared.write(command)
                 Banner.shared.showMessage("Copied the update command", symbol: "doc.on.clipboard")
             }
             .controlSize(.small)
-            .help(UpdateChecker.brewCommand)
+            .help(command)
         } else {
             Button("Download") { NSWorkspace.shared.open(update.page) }.controlSize(.small)
         }

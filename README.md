@@ -79,7 +79,18 @@ Cuttle isn't notarised by Apple: that needs a paid developer account. Releases a
 - open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or
 - run `xattr -dr com.apple.quarantine /Applications/Cuttle.app` in Terminal.
 
-**Nightly builds.** [Pre-releases](https://github.com/tammaroivan/cuttle/releases) tagged `nightly-…` are builds of work in progress, for trying changes before they're released. They install over a release the same way and keep your Accessibility grant; Settings shows "nightly" and the build date next to the version. To be told about new ones, turn on **Include nightly builds** under Check for updates in Settings: the daily check then also offers a nightly built after the one you have (still one request to GitHub, nothing sent). Releases are offered as usual. `brew reinstall --cask cuttle` goes back to the release. Maintainers publish one with `scripts/nightly.sh`, or from the Actions tab (Nightly → Run workflow).
+**Nightly builds.** [Pre-releases](https://github.com/tammaroivan/cuttle/releases) tagged `nightly-…` are builds of work in progress, for trying changes before they're released. They install over a release the same way and keep your Accessibility grant; Settings shows "nightly" and the build date next to the version. To be told about new ones, turn on **Include nightly builds** under Check for updates in Settings: the daily check then also offers a nightly built after the one you have (still one request to GitHub, nothing sent). Releases are offered as usual.
+
+With Homebrew, nightlies have their own cask, `cuttle@nightly`, updated with every nightly. It installs the same app as `cuttle`, so swap one for the other:
+
+```bash
+brew trust --cask tammaroivan/tap/cuttle@nightly                                     # once, if Homebrew asks
+brew uninstall --cask cuttle && brew install --cask tammaroivan/tap/cuttle@nightly   # to nightlies
+brew update && brew upgrade --cask cuttle@nightly                                    # newest nightly
+brew uninstall --cask cuttle@nightly && brew install --cask tammaroivan/tap/cuttle   # back to releases
+```
+
+Your settings and Accessibility grant carry over either way, and the update notice gives the right brew command for the cask you have. Maintainers publish one with `scripts/nightly.sh`, or from the Actions tab (Nightly → Run workflow).
 
 ### Build from source
 
@@ -128,7 +139,7 @@ The Cuttle icon is solid where a paste would be masked and faded where it wouldn
 - **Terms**: **Never mask** and **Always mask** lists for your company name, internal hostnames, client names.
 - **Advanced**: what to do when a tab can't be read, browser access, the two shortcuts.
 
-**Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot, and the popover and Settings show it: installs from Homebrew get a **Copy** button for `brew update && brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
+**Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot, and the popover and Settings show it: installs from Homebrew get a **Copy** button for `brew update && brew upgrade --cask cuttle` (or `cuttle@nightly` for a nightly on the nightly cask), others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
 
 ### What gets masked
 

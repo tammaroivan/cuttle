@@ -10,8 +10,8 @@ name: Nightly
 #
 # Same bundle ID and signing certificate as releases, so it installs over a release (and back) and
 # keeps the Accessibility grant. The version stays that of the last release; the build number is the
-# date, and Cuttle's update check ignores pre-releases, so a nightly only offers the next real release.
-# The five newest nightlies are kept.
+# date. Cuttle offers nightlies as updates only with "Include nightly builds" on. The five newest are kept,
+# and the Homebrew tap's cuttle@nightly cask is pointed at the new one (needs HOMEBREW_TAP_TOKEN, as releases do).
 
 on:
   push:
@@ -64,10 +64,26 @@ jobs:
           version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
           short=${GITHUB_SHA::7}
           notes="Nightly build of \`${GITHUB_REF_NAME}\` at ${short}, for trying changes before they're released."
-          notes+=$'\n\n'"Installs over Cuttle $version (same app, keeps the Accessibility grant); Settings shows \"nightly ${BUILD%.*}\" next to the version. It isn't notarised: after unzipping, run \`xattr -dr com.apple.quarantine Cuttle.app\` or use Open Anyway (see [Install](https://github.com/tammaroivan/cuttle#install)). Go back to the release with \`brew reinstall --cask cuttle\` or the zip from the latest release."
+          notes+=$'\n\n'"Installs over Cuttle $version (same app, keeps the Accessibility grant); Settings shows \"nightly ${BUILD%.*}\" next to the version. It isn't notarised: after unzipping, run \`xattr -dr com.apple.quarantine Cuttle.app\` or use Open Anyway (see [Install](https://github.com/tammaroivan/cuttle#install)). With Homebrew: \`brew install --cask tammaroivan/tap/cuttle@nightly\` (after \`brew uninstall --cask cuttle\` if you have the release). Go back to the release with \`brew uninstall --cask cuttle@nightly && brew install --cask tammaroivan/tap/cuttle\` or the zip from the latest release."
           notes+=$'\n\n'"Changes since $version: https://github.com/tammaroivan/cuttle/compare/v$version...$short"
           gh release create "$TAG" "build/Cuttle-$TAG.zip" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Cuttle nightly ${BUILD} (${version}+${short})" --notes "$notes"
+
+      - name: Update Homebrew tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        if: env.TAP_TOKEN != ''
+        run: |
+          sha=$(shasum -a 256 "build/Cuttle-$TAG.zip" | cut -d' ' -f1)
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/tammaroivan/homebrew-tap.git" tap
+          mkdir -p tap/Casks
+          sed -e "s/^  version \".*\"/  version \"$BUILD\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" \
+            "Casks/cuttle@nightly.rb" > "tap/Casks/cuttle@nightly.rb"
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Casks/cuttle@nightly.rb"
+          git commit -m "cuttle@nightly $BUILD" && git push
 
       - name: Keep the five newest nightlies
         env:

@@ -79,7 +79,7 @@ Cuttle isn't notarised by Apple: that needs a paid developer account. Releases a
 - open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or
 - run `xattr -dr com.apple.quarantine /Applications/Cuttle.app` in Terminal.
 
-**Nightly builds.** [Pre-releases](https://github.com/tammaroivan/cuttle/releases) tagged `nightly-…` are builds of work in progress, for trying changes before they're released. They install over a release the same way and keep your Accessibility grant; Settings shows "nightly" and the build date next to the version. `brew reinstall --cask cuttle` goes back to the release. Maintainers publish one with `scripts/nightly.sh`, or from the Actions tab (Nightly → Run workflow).
+**Nightly builds.** [Pre-releases](https://github.com/tammaroivan/cuttle/releases) tagged `nightly-…` are builds of work in progress, for trying changes before they're released. They install over a release the same way and keep your Accessibility grant; Settings shows "nightly" and the build date next to the version. To be told about new ones, turn on **Include nightly builds** under Check for updates in Settings: the daily check then also offers a nightly built after the one you have (still one request to GitHub, nothing sent). Releases are offered as usual. `brew reinstall --cask cuttle` goes back to the release. Maintainers publish one with `scripts/nightly.sh`, or from the Actions tab (Nightly → Run workflow).
 
 ### Build from source
 

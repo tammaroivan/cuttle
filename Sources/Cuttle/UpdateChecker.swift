@@ -1,28 +1,33 @@
 import AppKit
+import CuttleCore
 import os
 
 /// Once a day, asks GitHub whether a newer release exists. This is the only network request Cuttle
 /// makes: it carries nothing about the user or the clipboard (only "Cuttle/<version>" as the
-/// User-Agent), and turning off "Check for updates" stops it.
+/// User-Agent), and turning off "Check for updates" stops it. With "Include nightly builds" on,
+/// the same request also finds nightlies (see UpdateChoice for which one is offered).
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
 
     struct Release: Equatable {
+        /// "0.3.4", or "nightly 20261221" for a nightly.
         let version: String
         let page: URL
+        let isNightly: Bool
     }
 
     /// A release newer than this build, if the last check found one.
     @Published private(set) var available: Release?
 
     static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    private static let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     /// Nightly builds (.github/workflows/nightly.yml) set the build number to the date, "20261221.0300".
-    static let nightlyBuild: String? = {
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        return build.count >= 8 && build.contains(".") ? String(build.prefix(8)) : nil
-    }()
-    static let releaseNotes = URL(string: "https://github.com/tammaroivan/cuttle/releases/tag/v\(currentVersion)")!
+    static let nightlyTag = UpdateChoice.nightlyTag(build: buildNumber)
+    static let nightlyBuild = nightlyTag.map { _ in buildNumber }
+    /// "20261221", for showing next to the version.
+    static let nightlyDate = nightlyBuild.map { String($0.prefix(8)) }
+    static let releaseNotes = URL(string: "https://github.com/tammaroivan/cuttle/releases/tag/\(nightlyTag ?? "v\(currentVersion)")")!
     /// Installed with `brew install --cask`, so updates should go through brew to keep its records right.
     let installedWithHomebrew = ["/opt/homebrew/Caskroom/cuttle", "/usr/local/Caskroom/cuttle"]
         .contains { FileManager.default.fileExists(atPath: $0) }
@@ -30,10 +35,16 @@ final class UpdateChecker: ObservableObject {
     /// `brew upgrade` can still think the installed version is the latest.
     static let brewCommand = "brew update && brew upgrade --cask cuttle"
 
-    private static let endpoint = URL(string: "https://api.github.com/repos/tammaroivan/cuttle/releases/latest")!
+    /// The newest releases and nightlies (nightlies keep only five, so 30 always reaches the latest release).
+    private static let endpoint = URL(string: "https://api.github.com/repos/tammaroivan/cuttle/releases?per_page=30")!
+    private static let pagePrefix = "https://github.com/tammaroivan/cuttle/releases/"
     private static let interval: TimeInterval = 24 * 60 * 60
+    /// What the last check found, and for which build and setting, so an update or a toggle rechecks.
     private enum Key {
-        static let lastCheck = "updateLastCheck", version = "updateLatestVersion", page = "updateLatestPage"
+        static let lastCheck = "updateLastCheck", tag = "updateOfferTag", page = "updateOfferPage", checkedFor = "updateCheckedFor"
+    }
+    private static var checkedFor: String {
+        "\(currentVersion)+\(buildNumber)" + (AppSettings.shared.includeNightlies ? "+nightlies" : "")
     }
 
     private let defaults = UserDefaults.standard
@@ -43,6 +54,7 @@ final class UpdateChecker: ObservableObject {
 
     func start() {
         guard timer == nil else { return }
+        for old in ["updateLatestVersion", "updateLatestPage"] { defaults.removeObject(forKey: old) }
         restoreLastResult()
         checkIfDue()
         // Hourly wake-ups catch a Mac that slept through the daily check; the check itself runs once a day.
@@ -54,14 +66,16 @@ final class UpdateChecker: ObservableObject {
         self.timer = timer
     }
 
-    /// Runs a check if the setting is on and the last successful one was over a day ago (or `force`).
+    /// Runs a check if the setting is on and the last successful one was over a day ago, was for
+    /// another build or setting, or `force`.
     func checkIfDue(force: Bool = false) {
         guard AppSettings.shared.checkForUpdates else {
             available = nil
             return
         }
         let last = defaults.object(forKey: Key.lastCheck) as? Date ?? .distantPast
-        guard force || Date().timeIntervalSince(last) >= Self.interval, !checking else {
+        let stale = defaults.string(forKey: Key.checkedFor) != Self.checkedFor
+        guard force || stale || Date().timeIntervalSince(last) >= Self.interval, !checking else {
             restoreLastResult()
             return
         }
@@ -74,10 +88,17 @@ final class UpdateChecker: ObservableObject {
                 request.setValue("Cuttle/\(Self.currentVersion)", forHTTPHeaderField: "User-Agent")
                 let (data, response) = try await session.data(for: request)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { return }
-                let release = try JSONDecoder().decode(GitHubRelease.self, from: data)
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                let releases = try decoder.decode([GitHubRelease].self, from: data)
+                    .filter { !$0.draft && $0.publishedAt != nil && $0.htmlURL.absoluteString.hasPrefix(Self.pagePrefix) }
+                    .map { UpdateChoice.Release(tag: $0.tagName, page: $0.htmlURL, prerelease: $0.prerelease, published: $0.publishedAt!) }
+                let offer = UpdateChoice.pick(from: releases, version: Self.currentVersion, nightlyBuild: Self.nightlyBuild,
+                                              includeNightlies: AppSettings.shared.includeNightlies)
                 defaults.set(Date(), forKey: Key.lastCheck)
-                defaults.set(release.version, forKey: Key.version)
-                defaults.set(release.htmlURL.absoluteString, forKey: Key.page)
+                defaults.set(Self.checkedFor, forKey: Key.checkedFor)
+                defaults.set(offer?.tag, forKey: Key.tag)
+                defaults.set(offer?.page.absoluteString, forKey: Key.page)
                 restoreLastResult()
             } catch {
                 Logger.cuttle.info("Update check failed: \(error.localizedDescription, privacy: .public)")
@@ -85,39 +106,33 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
-    /// Shows the newest release seen so far, if it's newer than this build.
+    /// Shows what the last check offered, if it was for this build and setting.
     private func restoreLastResult() {
-        guard AppSettings.shared.checkForUpdates,
-              let version = defaults.string(forKey: Key.version),
-              let page = defaults.string(forKey: Key.page).flatMap(URL.init(string:)),
-              // Only ever open this project's release pages, whatever the response said.
-              page.absoluteString.hasPrefix("https://github.com/tammaroivan/cuttle/releases/"),
-              Self.isVersion(version, newerThan: Self.currentVersion) else {
-            if available != nil { available = nil }
-            return
+        var release: Release?
+        if AppSettings.shared.checkForUpdates,
+           defaults.string(forKey: Key.checkedFor) == Self.checkedFor,
+           let tag = defaults.string(forKey: Key.tag),
+           let page = defaults.string(forKey: Key.page).flatMap(URL.init(string:)),
+           // Only ever open this project's release pages, whatever the response said.
+           page.absoluteString.hasPrefix(Self.pagePrefix) {
+            if let build = UpdateChoice.nightlyBuild(tag: tag) {
+                release = Release(version: "nightly \(build.prefix(8))", page: page, isNightly: true)
+            } else if tag.hasPrefix("v") {
+                release = Release(version: String(tag.dropFirst()), page: page, isNightly: false)
+            }
         }
-        let release = Release(version: version, page: page)
         if available != release { available = release }
-    }
-
-    /// Compares dotted version numbers: "0.10.0" is newer than "0.9.3".
-    static func isVersion(_ a: String, newerThan b: String) -> Bool {
-        let parse = { (s: String) in s.split(separator: ".").map { Int($0) ?? 0 } }
-        let x = parse(a), y = parse(b)
-        for i in 0..<max(x.count, y.count) {
-            let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
-            if l != r { return l > r }
-        }
-        return false
     }
 
     private struct GitHubRelease: Decodable {
         let tagName: String
         let htmlURL: URL
-        var version: String { tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName }
+        let draft: Bool
+        let prerelease: Bool
+        let publishedAt: Date?
 
         enum CodingKeys: String, CodingKey {
-            case tagName = "tag_name", htmlURL = "html_url"
+            case tagName = "tag_name", htmlURL = "html_url", draft, prerelease, publishedAt = "published_at"
         }
     }
 }

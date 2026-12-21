@@ -25,6 +25,8 @@ final class AppSettings: ObservableObject {
     @Stored("unmaskOnCopy") var unmaskOnCopy = true
     /// Asks GitHub once a day whether a newer release exists (UpdateChecker). Cuttle's only network request.
     @Stored("checkForUpdates") var checkForUpdates = true
+    /// The update check also offers nightly pre-releases built after this build.
+    @Stored("includeNightlies") var includeNightlies = false
 
     // Lists: one entry per line (see `lines`).
     @Stored("targetApps") var targetAppsText = "# ChatGPT and Claude desktop apps\ncom.openai.chat\ncom.anthropic.claudefordesktop"

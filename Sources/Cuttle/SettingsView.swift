@@ -78,7 +78,7 @@ enum SettingsTab: CaseIterable {
         case .places: 560
         case .masking: 560
         case .terms: 520
-        case .advanced: 520
+        case .advanced: 420
         }
     }
 
@@ -346,47 +346,125 @@ private struct PlacesTab: View {
 
 private struct MaskingTab: View {
     @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var model: AppModel
 
     var body: some View {
         Form {
-            ForEach(AppSettings.kindGroups, id: \.title) { group in
-                Section {
-                    ForEach(group.kinds) { kind in
-                        Toggle(Self.label(kind), isOn: Binding(
-                            get: { settings.enabledKinds.contains(kind) },
-                            set: { on in
-                                if on { settings.enabledKinds.insert(kind) } else { settings.enabledKinds.remove(kind) }
-                            }
-                        ))
-                        .help(kind.displayName)
-                    }
-                } header: {
-                    Text(group.title)
-                } footer: {
-                    if group.title == "Optional" {
-                        Footnote("Organisations and places are off by default because they often catch library and product names.")
-                    }
+            Section {
+                KindRow(.name, "Names") {
+                    PartBox(.firstName, "First names alone", help: "\"ask Sarah\". Full names and surnames are always masked.")
                 }
+                KindRow(.user, "Usernames") {
+                    PartBox(.handle, "@handles", help: "@sage_dev, and chat speakers like \"[19:03] sage_dev:\"")
+                    PartBox(.account, "Accounts", help: "Home folders, user fields, /users/4821")
+                }
+                KindRow(.email, "Emails") {
+                    Toggle("Whole address", isOn: Binding(get: { !settings.keepEmailDomain }, set: { settings.keepEmailDomain = !$0 }))
+                        .help("Off keeps the domain: [EMAIL_1]@example.com")
+                }
+                KindRow(.phone, "Phone numbers")
+                KindRow(.address, "Addresses")
+                KindRow(.dob, "Birthdays")
+            } header: {
+                Text("People")
+            } footer: {
+                if let note = nameNote { Footnote(note) }
+            }
+
+            Section("Numbers") {
+                KindRow(.govID, "ID numbers") {
+                    PartBox(.governmentID, "Government", help: "Social security, tax file and Medicare numbers, passports")
+                    PartBox(.recordNumber, "Records", help: "Record and employee numbers, like MRN-00482913")
+                }
+                KindRow(.card, "Payment cards")
+            }
+
+            Section("Code") {
+                KindRow(.secret, "Secrets and API keys")
+                KindRow(.ip, "IP addresses") {
+                    PartBox(.privateIP, "Private", help: "192.168.x, 10.x, 172.16–31.x")
+                }
+                Toggle("Read labels in code and logs", isOn: $settings.fieldMasking)
+                    .help("Masks a value by its key, like \"email\": or PASSWORD=")
+            }
+
+            Section {
+                KindRow(.org, "Organisations")
+                KindRow(.place, "Places")
+            } header: {
+                Text("Optional")
+            } footer: {
+                Footnote("Often catch product names.")
             }
         }
     }
 
-    static func label(_ kind: PIIKind) -> String {
-        switch kind {
-        case .name: "Names"
-        case .email: "Emails"
-        case .phone: "Phones"
-        case .address: "Addresses"
-        case .dob: "Birthdays"
-        case .user: "User IDs"
-        case .govID: "Government IDs"
-        case .card: "Payment cards"
-        case .ip: "IP addresses"
-        case .secret: "Secrets and API keys"
-        case .org: "Organisations"
-        case .place: "Places"
-        case .custom: "Custom terms"
+    /// Said only when names aren't coming from the on-device model.
+    private var nameNote: String? {
+        switch model.nameDetection {
+        case .model: nil
+        case .loading: "Loading the name model…"
+        case .downloading: "macOS is downloading the language model for names. Basic detection until then."
+        case .basic:
+            if #available(macOS 14, *) { "Basic name detection: the name model can't run on this Mac." }
+            else { "Basic name detection. The name model needs macOS 14." }
         }
+    }
+}
+
+/// A kind's switch, with its parts as a row of checkboxes underneath while it's on.
+private struct KindRow<Parts: View>: View {
+    @EnvironmentObject var settings: AppSettings
+    let kind: PIIKind
+    let title: String
+    let parts: Parts
+
+    init(_ kind: PIIKind, _ title: String, @ViewBuilder parts: () -> Parts) {
+        self.kind = kind
+        self.title = title
+        self.parts = parts()
+    }
+
+    var body: some View {
+        let on = settings.enabledKinds.contains(kind)
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(title, isOn: Binding(
+                get: { on },
+                set: { if $0 { settings.enabledKinds.insert(kind) } else { settings.enabledKinds.remove(kind) } }
+            ))
+            if on && Parts.self != EmptyView.self {
+                HStack(spacing: 14) { parts }
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+extension KindRow where Parts == EmptyView {
+    init(_ kind: PIIKind, _ title: String) { self.init(kind, title) { EmptyView() } }
+}
+
+/// A part of a kind: checked means masked.
+private struct PartBox: View {
+    @EnvironmentObject var settings: AppSettings
+    let subtype: PIISubtype
+    let title: String
+    let help: String
+
+    init(_ subtype: PIISubtype, _ title: String, help: String) {
+        self.subtype = subtype
+        self.title = title
+        self.help = help
+    }
+
+    var body: some View {
+        Toggle(title, isOn: Binding(
+            get: { !settings.excludedSubtypes.contains(subtype) },
+            set: { if $0 { settings.excludedSubtypes.remove(subtype) } else { settings.excludedSubtypes.insert(subtype) } }
+        ))
+        .help(help)
     }
 }
 
@@ -472,17 +550,6 @@ private struct AdvancedTab: View {
 
     var body: some View {
         Form {
-            Section("Detection") {
-                Toggle(isOn: $settings.fieldMasking) {
-                    Text("Understand code and logs")
-                    Text("Masks values by their label, like \"email\": or PASSWORD=")
-                }
-                Toggle(isOn: $settings.keepEmailDomain) {
-                    Text("Keep email domains")
-                    Text(settings.keepEmailDomain ? "[EMAIL_1]@gmail.com" : "[EMAIL_1]").font(.system(.caption, design: .monospaced))
-                }
-            }
-
             Section {
                 Picker("When a tab can't be read", selection: $settings.maskWhenURLUnknown) {
                     Text("Mask anyway").tag(true)

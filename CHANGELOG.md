@@ -7,6 +7,7 @@
 - `@handles`, and the speakers in pasted chats and review threads (`[19:03] sage_dev:`, `**ana-petrova** replied`), are masked as usernames.
 - Nightly builds: pre-releases tagged `nightly-…`, published on demand with `scripts/nightly.sh` or from the Actions tab, for trying changes before a release. Settings shows "nightly" and the build date next to the version, and **Include nightly builds** (under Check for updates, off by default) offers new nightlies as updates.
 - Record numbers with a letter prefix (`MRN-00482913`, `EMP204518`) are masked as IDs. Invoice, order and serial numbers aren't.
+- **A simpler, finer Masking tab.** Kinds are grouped as People, Numbers and Code, and some can be narrowed with checkboxes: first names alone, @handles, accounts, government IDs, record numbers, private IP addresses, and an email's domain. Everything is still masked by default. Keeping email domains and **Read labels in code and logs** (was "Understand code and logs") moved here from Advanced, and a line under People says when names aren't coming from the on-device model.
 
 ### Fixed
 - A first name used in an email address (`sarah.connor@…`) no longer stops the same name being masked elsewhere in the text.

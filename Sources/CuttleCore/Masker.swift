@@ -101,7 +101,7 @@ public struct MaskResult {
     }
 }
 
-public struct MaskOptions {
+public struct MaskOptions: Sendable {
     /// What to detect. `knownNames`/`knownUsers` are filled in from the vault on each mask.
     public var detector: DetectorConfig
     /// `[EMAIL_1]@gmail.com` instead of `[EMAIL_1]`.

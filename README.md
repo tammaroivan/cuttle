@@ -124,9 +124,9 @@ The Cuttle icon is solid where a paste would be masked and faded where it wouldn
 
 - **General**: unmask on copy, restoring the clipboard, when to forget masked values (after an hour, at the end of the day or when Cuttle quits), launch at login, update checks.
 - **Apps & Sites**: everywhere Cuttle masks. **Apps** mask every paste. **Browsers** mask nothing until you add them, then each is set to **Listed websites** (only the sites under **Websites**) or **All websites**. **Add** takes a running app, an installed browser, any app from /Applications, or a website.
-- **Masking**: names, emails, phones, addresses, birthdays, user IDs, government IDs, payment cards, IP addresses, secrets. Organisations and places are there too, off by default.
+- **Masking**: a switch per kind of value, grouped as People, Numbers and Code; organisations and places are there too, off by default. Some kinds have parts you can leave out on their own: first names alone ("ask Sarah"; full names and surnames stay masked), @handles or account names, government IDs or record numbers, private IP addresses, and an email's domain (`[EMAIL_1]@example.com`). **Read labels in code and logs** masks a value by its key. If names aren't coming from the on-device model, a line under People says why.
 - **Terms**: **Never mask** and **Always mask** lists for your company name, internal hostnames, client names.
-- **Advanced**: understanding code and logs, keeping email domains (`[EMAIL_1]@example.com`), what to do when a tab can't be read, the two shortcuts.
+- **Advanced**: what to do when a tab can't be read, browser access, the two shortcuts.
 
 **Updates.** Once a day Cuttle asks GitHub whether a newer version is out. If there is one, the menu bar icon gets a small dot, and the popover and Settings show it: installs from Homebrew get a **Copy** button for `brew update && brew upgrade --cask cuttle`, others a **Download** button. Switching **Check for updates** off and on again checks straight away. Signed updates keep your Accessibility permission.
 
@@ -134,14 +134,14 @@ The Cuttle icon is solid where a paste would be masked and faded where it wouldn
 
 | Kind | Token | How |
 |---|---|---|
-| Names | `NAME` | Field keys and parent objects, Apple `NLTagger`, `first.last@` emails, and other mentions of any name already found |
-| Usernames, user IDs | `USER` | Field keys, home directories, connection strings, REST paths, access logs, "user 48213" |
+| Names | `NAME` | Field keys and parent objects, the on-device name model (Apple `NLTagger` on macOS 13), `first.last@` emails, and other mentions of any name already found |
+| Usernames, user IDs | `USER` | `@handles` and chat or review speakers; field keys, home directories, connection strings, REST paths, access logs, "user 48213" |
 | Passwords, keys, tokens | `SECRET` | Field keys, `Authorization`/`Cookie` headers, private key blocks, and known formats (`sk-`, `ghp_`, `AKIA`, `AIza`, `xox?-`, `glpat-`, `npm_`, `hf_`, Stripe, JWTs) |
 | Emails | `EMAIL` | Regex and field keys |
 | Phones, street addresses | `PHONE`, `ADDRESS` | `NSDataDetector` and field keys (`phone`, `mobile`, `address`, `postcode`…) |
 | Dates of birth | `DOB` | Field keys |
 | Cards | `CARD` | Regex + Luhn, field keys |
-| Gov IDs | `ID` | US SSN, AU TFN and Medicare (with checksums), passport/tax/licence fields |
+| ID numbers | `ID` | US SSN, AU TFN and Medicare (with checksums), passport/tax/licence fields; record and employee numbers with a letter prefix (`MRN-00482913`) |
 | IP addresses | `IP` | IPv4 regex, field keys (incl. IPv6, `X-Forwarded-For`) |
 | Orgs, places | `ORG`, `PLACE` | `NLTagger`. Off by default because it's noisy |
 | Your own terms | `TERM` | The **Always mask** list |

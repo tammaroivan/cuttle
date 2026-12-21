@@ -28,12 +28,19 @@ final class UpdateChecker: ObservableObject {
     /// "20261221", for showing next to the version.
     static let nightlyDate = nightlyBuild.map { String($0.prefix(8)) }
     static let releaseNotes = URL(string: "https://github.com/tammaroivan/cuttle/releases/tag/\(nightlyTag ?? "v\(currentVersion)")")!
-    /// Installed with `brew install --cask`, so updates should go through brew to keep its records right.
-    let installedWithHomebrew = ["/opt/homebrew/Caskroom/cuttle", "/usr/local/Caskroom/cuttle"]
-        .contains { FileManager.default.fileExists(atPath: $0) }
-    /// `brew update` first: brew refreshes taps only about once a day on its own, so without it
-    /// `brew upgrade` can still think the installed version is the latest.
-    static let brewCommand = "brew update && brew upgrade --cask cuttle"
+    /// The cask this copy was installed with ("cuttle" or "cuttle@nightly"), if any: updates should then
+    /// go through brew to keep its records right.
+    let homebrewCask: String? = ["cuttle@nightly", "cuttle"].first { cask in
+        ["/opt/homebrew/Caskroom/", "/usr/local/Caskroom/"].contains { FileManager.default.fileExists(atPath: $0 + cask) }
+    }
+
+    /// The command that installs `release`, when the cask this copy came from carries it: releases come
+    /// through `cuttle`, nightlies through `cuttle@nightly`. `brew update` first: brew refreshes taps only
+    /// about once a day on its own, so without it `brew upgrade` can still think nothing is newer.
+    func brewCommand(for release: Release) -> String? {
+        guard let cask = homebrewCask, (cask == "cuttle@nightly") == release.isNightly else { return nil }
+        return "brew update && brew upgrade --cask \(cask)"
+    }
 
     /// The newest releases and nightlies (nightlies keep only five, so 30 always reaches the latest release).
     private static let endpoint = URL(string: "https://api.github.com/repos/tammaroivan/cuttle/releases?per_page=30")!
